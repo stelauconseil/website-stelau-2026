@@ -1,0 +1,123 @@
+---
+// Original Stelau artwork. A signature leaves the wallet and becomes the road the agent may follow.
+import type {IconName} from '@/data/icons';
+import type {Locale} from '@/config/site';
+const {lang}=Astro.props as {lang:Locale};
+const fr=lang==='fr';
+const icons=import.meta.glob<string>('/src/assets/icons/fontawesome/duotone-solid/*.svg',{eager:true,query:'?raw',import:'default'});
+// Everything the agent could buy, and was not asked to.
+const temptations:{icon:IconName;x:number;y:number;s:number;r:number}[]=[
+ {icon:'headphones',x:560,y:205,s:104,r:-9},{icon:'clapperboard',x:775,y:150,s:88,r:7},{icon:'mug-hot',x:985,y:115,s:78,r:-5},
+ {icon:'puzzle-piece',x:985,y:650,s:104,r:9},{icon:'book-open',x:1180,y:610,s:86,r:-8},{icon:'images',x:560,y:705,s:84,r:6},
+];
+const glyph=(name:IconName,x:number,y:number,size:number)=>icons[`/src/assets/icons/fontawesome/duotone-solid/${name}.svg`].replace('<svg ',`<svg x="${x-size/2}" y="${y-size/2}" width="${size}" height="${size}" `);
+const road='M205 455C222 372 262 345 262 398C262 452 212 482 226 436C240 392 284 376 288 424C291 464 268 468 296 440C318 418 326 424 332 446C346 500 440 560 560 556C730 550 745 380 890 372C1030 364 1090 480 1310 452';
+const corridor='M400 526C450 546 505 558 560 556C730 550 745 380 890 372C1030 364 1090 480 1310 452';
+---
+<div class="agent-scene" data-agent-scene>
+ <svg viewBox="0 0 1600 800" preserveAspectRatio="xMidYMid slice" role="img" aria-label={fr?'Une signature sort d’un wallet et devient le chemin balisé qu’un petit agent suit jusqu’au contrôle, sans s’arrêter aux tentations qui l’entourent.':'A signature leaves a wallet and becomes the marked road a small agent follows to the checkpoint, passing the temptations around it.'}>
+  <defs>
+   <linearGradient id="as-sky" x1="0" y1="0" x2="1" y2="1"><stop class="sky-a"/><stop offset="1" class="sky-b"/></linearGradient>
+   <radialGradient id="as-glow"><stop class="glow-a"/><stop offset="1" class="glow-b"/></radialGradient>
+   <linearGradient id="as-road" x1="205" x2="1310" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#2385ca"/><stop offset=".55" stop-color="#7a6be0"/><stop offset="1" stop-color="#20a486"/></linearGradient>
+   <linearGradient id="as-body" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#c3dcf2"/></linearGradient>
+   <linearGradient id="as-phone" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38434e"/><stop offset="1" stop-color="#171b1f"/></linearGradient>
+   <pattern id="as-dots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" class="dot"/></pattern>
+   <filter id="as-shadow" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#0b2740" flood-opacity=".25"/></filter>
+  </defs>
+  <rect width="1600" height="800" fill="url(#as-sky)"/><rect width="1600" height="800" fill="url(#as-dots)"/>
+  <circle cx="300" cy="400" r="460" fill="url(#as-glow)"/><circle cx="1370" cy="410" r="440" fill="url(#as-glow)"/>
+
+  {temptations.map(t=><g class="temptation" transform={`rotate(${t.r} ${t.x} ${t.y})`}><rect x={t.x-t.s/2} y={t.y-t.s/2} width={t.s} height={t.s} rx={t.s*.26}/><Fragment set:html={glyph(t.icon,t.x,t.y,t.s*.46)}/></g>)}
+
+  <g data-corridor><path d={corridor} class="corridor-edge"/><path d={corridor} class="corridor"/></g>
+
+  <g filter="url(#as-shadow)" transform="rotate(-7 265 420)">
+   <rect x="130" y="165" width="270" height="510" rx="46" fill="url(#as-phone)"/><rect x="143" y="178" width="244" height="484" rx="35" class="screen"/>
+   <rect x="228" y="193" width="74" height="17" rx="8.5" fill="#171b1f"/>
+   <rect x="166" y="240" width="48" height="48" rx="8" fill="none" stroke="#0069b4" stroke-width="9"/>
+   <g class="lines"><rect x="234" y="246" width="118" height="12" rx="6"/><rect x="234" y="271" width="76" height="10" rx="5"/><rect x="166" y="315" width="198" height="9" rx="4.5"/><rect x="166" y="337" width="160" height="9" rx="4.5"/></g>
+   <path d="M166 505H364" class="sign-line"/>
+   <rect x="166" y="575" width="198" height="50" rx="14" fill="#0069b4"/><path d="M253 600l9 9 18-19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <path d={road} class="road-halo" data-road/><path d={road} class="road" data-road/>
+
+  <g data-gate class="gate is-open">
+   <g filter="url(#as-shadow)"><path d="M1262 590V340a108 108 0 0 1 216 0v250h-40V340a68 68 0 0 0-136 0v250z" class="gate-arch"/></g>
+   <path d="M1302 590V340a68 68 0 0 1 136 0v250z" class="gate-light"/><rect x="1235" y="586" width="270" height="22" rx="11" class="gate-base"/>
+   <circle cx="1370" cy="228" r="44" class="gate-badge"/><path d="M1350 229l14 14 27-30" class="gate-check"/>
+  </g>
+  <g data-ticket><g transform="rotate(8 1452 480)" filter="url(#as-shadow)">
+   <path d="M1366 420h172a14 14 0 0 1 14 14v28a18 18 0 0 0 0 36v28a14 14 0 0 1-14 14h-172a14 14 0 0 1-14-14v-28a18 18 0 0 0 0-36v-28a14 14 0 0 1 14-14z" fill="#fff"/>
+   <path d="M1494 432v96" stroke="#adb5bd" stroke-width="3" stroke-dasharray="7 7"/><g class="ticket-icon"><Fragment set:html={glyph('paper-plane',1405,464,44)}/></g>
+   <rect x="1376" y="502" width="92" height="9" rx="4.5" fill="#c9d6e2"/><path d="M1511 442v76M1521 442v76M1531 442v76" stroke="#495057" stroke-width="4"/>
+  </g></g>
+
+  <g data-agent transform="translate(815 401)"><ellipse cx="0" cy="6" rx="58" ry="12" class="agent-shadow"/>
+   <g data-agent-body>
+    <path d="M0-138v-24" stroke="#0069b4" stroke-width="7" stroke-linecap="round"/><circle cx="0" cy="-170" r="11" class="antenna"/>
+    <rect x="-66" y="-138" width="132" height="124" rx="40" fill="url(#as-body)" stroke="#ffffff" stroke-width="3"/>
+    <rect x="-47" y="-112" width="94" height="62" rx="20" fill="#14202b"/><g class="agent-eyes" data-eyes><rect x="-24" y="-94" width="12" height="25" rx="6"/><rect x="14" y="-94" width="12" height="25" rx="6"/></g>
+    <rect x="-40" y="-20" width="26" height="22" rx="10" fill="#0069b4"/><rect x="14" y="-20" width="26" height="22" rx="10" fill="#0069b4"/>
+    <g transform="translate(66 -56) rotate(9)"><rect x="-8" y="-34" width="60" height="76" rx="8" fill="#fff" stroke="#c3dcf2" stroke-width="2"/><path d="M4-18h34M4-5h26" stroke="#9fb3c5" stroke-width="5" stroke-linecap="round"/><path d="M4 22c5-18 11-13 8-3s7-12 11-3 6 2 14-2" fill="none" stroke="#7a6be0" stroke-width="4" stroke-linecap="round"/><circle cx="-6" cy="3" r="11" fill="#0069b4"/></g>
+   </g>
+  </g>
+ </svg>
+ <button type="button" data-scene-toggle hidden data-play={fr?'Lire l’animation':'Play animation'} data-pause={fr?'Mettre l’animation en pause':'Pause animation'}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path data-toggle-path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
+</div>
+<script>
+ const DURATION=13000;
+ const clamp=(n:number)=>Math.min(1,Math.max(0,n));
+ const span=(t:number,a:number,b:number)=>{const p=clamp((t-a)/(b-a));return p*p*(3-2*p);};
+ document.querySelectorAll<HTMLElement>('[data-agent-scene]').forEach(scene=>{
+  const q=<T extends Element>(s:string)=>scene.querySelector<T>(s)!;
+  const roads=[...scene.querySelectorAll<SVGPathElement>('[data-road]')];
+  const agent=q<SVGGElement>('[data-agent]'),body=q<SVGGElement>('[data-agent-body]'),eyes=q<SVGGElement>('[data-eyes]');
+  const corridor=q<SVGGElement>('[data-corridor]'),gate=q<SVGGElement>('[data-gate]'),ticket=q<SVGGElement>('[data-ticket]');
+  const button=q<HTMLButtonElement>('[data-scene-toggle]'),icon=q<SVGPathElement>('[data-toggle-path]');
+  const length=roads[0].getTotalLength();
+  // The signature is the part of the road drawn on the phone screen.
+  let signature=0;while(signature<length&&roads[0].getPointAtLength(signature).x<400)signature+=4;
+  const render=(t:number)=>{
+   const drawn=span(t,.02,.17)*signature+span(t,.17,.3)*(length-signature);
+   roads.forEach(r=>{r.style.strokeDasharray=`${length}`;r.style.strokeDashoffset=`${length-drawn}`;});
+   corridor.style.opacity=`${span(t,.2,.32)}`;
+   const walk=span(t,.3,.7),point=roads[0].getPointAtLength(signature+60+(length-signature-60)*walk);
+   agent.setAttribute('transform',`translate(${point.x} ${point.y+6})`);
+   agent.style.opacity=`${span(t,.24,.3)*(1-span(t,.7,.75))}`;
+   body.setAttribute('transform',`translate(0 ${walk>0&&walk<1?-Math.abs(Math.sin(t*95))*9:0})`);
+   // The agent looks at what surrounds it, and keeps walking.
+   eyes.setAttribute('transform',`translate(${walk>0&&walk<1?Math.sin(t*34)*9:0} ${walk>0&&walk<1?Math.cos(t*21)*5:0})`);
+   gate.classList.toggle('is-open',t>.72);
+   const out=span(t,.74,.82);ticket.style.opacity=`${out}`;ticket.setAttribute('transform',`translate(${(1-out)*-80} ${(1-out)*20})`);
+   scene.style.setProperty('--scene-fade',`${1-span(t,.96,1)}`);
+  };
+  let elapsed=0,last=0,frame=0,visible=false,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tick=(now:number)=>{if(last)elapsed=(elapsed+Math.min(now-last,60))%DURATION;last=now;render(elapsed/DURATION);frame=requestAnimationFrame(tick);};
+  const sync=()=>{
+   cancelAnimationFrame(frame);last=0;if(playing&&visible)frame=requestAnimationFrame(tick);
+   const label=playing?button.dataset.pause!:button.dataset.play!;button.setAttribute('aria-label',label);button.title=label;
+   icon.setAttribute('d',playing?'M7 5h4v14H7zM13 5h4v14h-4z':'M8 5v14l11-7z');
+  };
+  button.hidden=false;button.addEventListener('click',()=>{playing=!playing;sync();});
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();},{threshold:.15}).observe(scene);sync();
+ });
+</script>
+<style>
+ .agent-scene{--sky-a:#f1f7fc;--sky-b:#cfe2f3;--dot:#0069b41f;--glow:#ffffff;--lane:#ffffff;--lane-edge:#2385ca;--tile:#ffffff;--tile-ink:#5b7f9f;--arch:#ffffff;--screen:#ffffff;--ok:#19806c;position:relative;aspect-ratio:2/1;max-height:600px;width:100%;border-radius:7px;overflow:hidden;background:var(--sky-b)}
+ :global(.dark) .agent-scene{--sky-a:#1a2530;--sky-b:#0c1a28;--dot:#75baf026;--glow:#1c4d78;--lane:#75baf0;--lane-edge:#75baf0;--tile:#2b3947;--tile-ink:#9db9d2;--arch:#dce9f5;--screen:#f3f8fc;--ok:#2fb497}
+ .agent-scene>svg{width:100%;height:100%}
+ .sky-a{stop-color:var(--sky-a)}.sky-b{stop-color:var(--sky-b)}.glow-a{stop-color:var(--glow);stop-opacity:.75}.glow-b{stop-color:var(--glow);stop-opacity:0}.dot{fill:var(--dot)}
+ .temptation{opacity:.62;color:var(--tile-ink)}.temptation rect{fill:var(--tile);stroke:var(--tile-ink);stroke-width:2.5;stroke-dasharray:7 8;stroke-opacity:.6}
+ .temptation :global(svg path),.ticket-icon :global(svg path){fill:currentColor}.temptation :global(path[opacity]),.ticket-icon :global(path[opacity]){opacity:.4}.ticket-icon{color:#0069b4}
+ .corridor,.corridor-edge,.road,.road-halo{fill:none;stroke-linecap:round;stroke-linejoin:round}.corridor-edge{stroke:var(--lane-edge);stroke-width:142;opacity:.2}.corridor{stroke:var(--lane);stroke-width:134;opacity:.6}:global(.dark) .corridor{opacity:.12}
+ .road{stroke:url(#as-road);stroke-width:11}.road-halo{stroke:url(#as-road);stroke-width:26;opacity:.2}
+ [data-road],[data-corridor],[data-ticket]{opacity:var(--scene-fade,1)}.road-halo{opacity:calc(.2*var(--scene-fade,1))}
+ .screen{fill:var(--screen)}.lines{fill:#d3dfe9}.sign-line{stroke:#adb5bd;stroke-width:3;stroke-dasharray:6 7}
+ .gate-arch{fill:var(--arch)}.gate-base{fill:var(--arch)}.gate-light{fill:#2385ca;opacity:.14;transition:fill .4s,opacity .4s}.gate-badge{fill:#868e96;stroke:var(--arch);stroke-width:8;transition:fill .4s}.gate-check{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .3s}
+ .gate.is-open .gate-light{fill:var(--ok);opacity:.32}.gate.is-open .gate-badge{fill:var(--ok)}.gate.is-open .gate-check{opacity:1}
+ .agent-shadow{fill:#0b2740;opacity:.2}.agent-eyes{fill:#8fd0ff}.antenna{fill:#7a6be0}
+ .agent-scene>button{position:absolute;right:14px;bottom:14px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);padding:0}.agent-scene>button[hidden]{display:none}
+ @media(max-width:720px){.agent-scene>button{right:auto;left:49%;bottom:8px;margin-left:-17px;width:34px;height:34px}}
+</style>

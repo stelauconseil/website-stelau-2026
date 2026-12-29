@@ -1,0 +1,66 @@
+---
+title: "Your agent can buy. But who told it yes?"
+description: "A signed shopping list rather than the keys to your wallet: a look back at our talk with Verifiables at ID Unlocked in Angers, on identity and mandates for AI agents."
+authors: [nicolas-chalanset]
+pubDate: 2026-12-29T09:00:00+01:00
+heroImage: ../../../../assets/images/agents-mandat/signature-chemin-agent.png
+heroScene: agent-mandate
+categories: [identity, standards]
+mappingKey: agents-ia-identite-mandat
+draft: false
+---
+
+import DelegationLab from '@/components/Blog/Delegation/DelegationLab.astro';
+import MandateExposure from '@/components/Blog/Delegation/MandateExposure.astro';
+
+**Take a shopping list. A banknote folded inside. And a few words called out from the doorway: “If it costs more, ring me.”**
+
+It is all there. What to bring back, how much to spend, and when to come back and ask. Nobody would think of adding their identity card, their PIN and a spare set of keys.
+
+With AI agents, though, the temptation is real: hand over the whole wallet, because it is easier. I argued for the opposite at **ID Unlocked** in Angers, held on 24 and 25 November 2026, alongside Alexis Delamare Deboutteville, co-founder of [Verifiables](https://verifiables.com/). Our title: *AI agents: an identity or a mandate?*
+
+## Two questions in one breath
+
+When software buys on your behalf, the merchant should ask two things. **Who are you?** And: **who sent you?**
+
+Answering the first tells a shopping agent from a bot scraping the catalogue. It says nothing about what you wanted. Answering the second reveals your intent, without saying which software is presenting it.
+
+> An agent needs an identity to be recognised, and a mandate to act.
+
+Between the two, there has to be a link anyone can check: a key. The mandate names the agent’s key, and the agent signs every request with it. Apart, each proof leaves a blind spot. Together, they describe a delegation.
+
+## Let the agent loose
+
+Meet Alice, a travel buyer. She needs a flight to Paris for under €900. Her agent drafts a mandate, she reads it, then signs it in her wallet. Up to €600, it gets on with the job. Above that, it asks.
+
+<DelegationLab lang="en"/>
+
+The other agent is the most telling case. Its signature is valid, and so is the mandate. Yet the door stays shut, because **the mandate does not name it**. Finding a shopping list on the pavement gives you no rights.
+
+## A token opens a door, a mandate describes the errand
+
+Today, an agent often reaches a service with an OAuth token. That token may say `bookings:write`: the right to write bookings. Which ones? At what price? For which dates? Silence.
+
+There is no need to throw OAuth away. It keeps handling access to tools, with tokens bound to the agent’s key through [DPoP](https://www.rfc-editor.org/rfc/rfc9449.html). The mandate adds what the token cannot express: **the purchase itself**, in terms Alice could read before signing.
+
+## The question your insurer will ask
+
+How much can we lose?
+
+<MandateExposure lang="en"/>
+
+With a mandate, the answer is a number. And if the agent goes off the rails, its delegation is revoked without touching Alice’s identity. She keeps her wallet; it loses its list.
+
+## What a signature will not fix
+
+A signature proves that Alice accepted a cart. It does not prove that the agent chose well. An €872 flight with two overnight layovers can be perfectly authorised, and perfectly miserable.
+
+Other work remains open. When one agent calls another, authority must narrow at every step. A key that never changes can be used to profile its user. And if the agent stays within its mandate but chooses badly, who answers for it? In Angers, we kept that one for the discussion.
+
+Protocols, meanwhile, are jostling for position. Google has handed [AP2](https://ap2-protocol.org/) to the FIDO Alliance, payment networks are putting forward their own answers, and the [eIDAS 2 regulation](https://eur-lex.europa.eu/eli/reg/2024/1183/oj) is bringing the European wallet into the picture. The building blocks exist. The assembly is just beginning.
+
+## Write the list before sending the agent
+
+A flight is only a start. The same principle can frame a supplier order, an invoice approval or a contract signature. Verifiables already has agent mandates signed in a wallet. At Stelau, we work on what makes them verifiable: issuance, [wallets](/en/expertise/wallets-identite-numerique/) and verifiers.
+
+So before asking what your agent can do, try another question: **what would you write on its list?** [Come and write it with us](/en/contact/).

@@ -1,0 +1,86 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import {mandate} from '@/lib/delegation-demo/mandate';
+import type {Locale} from '@/config/site';
+const {lang}=Astro.props as {lang:Locale};
+const fr=lang==='fr';
+const eur=(n:number|string)=>fr?`${n} €`:`€${n}`;
+const min=300,max=1100,start=872;
+const pct=(n:number)=>(n-min)/(max-min)*100;
+const t=fr?{
+ kicker:'MANDAT / ESSAI LIBRE',title:'Envoyez l’agent. Essayez de le faire déborder.',intro:'Changez le prix trouvé, changez d’agent, révoquez le mandat. La compagnie aérienne refait ses cinq contrôles à chaque passage.',
+ card:'Signé dans le wallet d’Alice',rows:[['Mission','Un aller-retour San Francisco – Paris'],['Dates','Du 12 au 19 décembre'],['Agent désigné','agent:travel'],['Plafond',eur(mandate.maxAmount)],['Me demander au-delà de',eur(mandate.confirmAbove)],['Validité','Jusqu’au 1er décembre, un seul usage']],
+ price:'Prix trouvé par l’agent',zones:['L’agent achète seul','Alice confirme','Refusé'],other:'Un autre agent présente le mandat',revoked:'Alice a révoqué le mandat',send:'Envoyer l’agent',
+ actors:['Alice','L’agent','La compagnie'],checksTitle:'Ce que la compagnie vérifie',
+ checks:['L’agent a bien signé la demande','Alice a bien signé le mandat','Le mandat désigne cet agent','Le panier respecte les limites','Le mandat n’est ni expiré ni révoqué'],
+ pass:'Vérifié',fail:'Refusé',confirm:'Confirmer l’achat',decline:'Refuser',caption:'Illustration pédagogique : signatures simulées, aucun achat réel. Scénario présenté à ID Unlocked.',
+ idle:`À ${eur(start)}, l’agent respecte le plafond mais dépasse le seuil de ${eur(mandate.confirmAbove)} : Alice doit confirmer le panier avant le paiement.`,
+}:{
+ kicker:'MANDATE / TRY IT',title:'Send the agent. Try to make it overstep.',intro:'Change the fare it finds, swap the agent, revoke the mandate. The airline runs its five checks again every time.',
+ card:'Signed in Alice’s wallet',rows:[['Task','One return flight, San Francisco – Paris'],['Dates','12 to 19 December'],['Named agent','agent:travel'],['Ceiling',eur(mandate.maxAmount)],['Ask me above',eur(mandate.confirmAbove)],['Validity','Until 1 December, single use']],
+ price:'Fare found by the agent',zones:['The agent buys alone','Alice confirms','Refused'],other:'Another agent presents the mandate',revoked:'Alice has revoked the mandate',send:'Send the agent',
+ actors:['Alice','The agent','The airline'],checksTitle:'What the airline checks',
+ checks:['The agent signed the request','Alice signed the mandate','The mandate names this agent','The cart fits the limits','The mandate is neither expired nor revoked'],
+ pass:'Verified',fail:'Refused',confirm:'Confirm purchase',decline:'Decline',caption:'Teaching illustration: simulated signatures, no real purchase. Scenario presented at ID Unlocked.',
+ idle:`At ${eur(start)}, the agent stays under the ceiling but goes over the ${eur(mandate.confirmAbove)} threshold: Alice must confirm the cart before payment.`,
+};
+const messages=fr?{
+ ready:'Le mandat est signé. À vous d’envoyer l’agent.',running:'La compagnie vérifie…',
+ auto:'Billet réservé à {price}. L’agent est resté dans la zone où Alice le laisse décider.',
+ confirm:'{price} : c’est sous le plafond, mais au-dessus du seuil. L’agent s’arrête et demande à Alice.',
+ confirmed:'Billet réservé à {price}. Alice a confirmé ce panier précis, et le mandat est consommé.',declined:'Alice a dit non. Rien n’est acheté.',
+ key:'Refusé. Cet agent signe correctement, mais le mandat en désigne un autre. Voler le mandat ne sert à rien.',limit:'Refusé. {price} dépasse le plafond signé par Alice. L’enthousiasme de l’agent n’y change rien.',revoked:'Refusé. Alice a repris son mandat. Son wallet et ses attestations n’ont pas bougé.',many:'Refusé. Plusieurs contrôles échouent, et un seul aurait suffi.',
+}:{
+ ready:'The mandate is signed. Your turn to send the agent.',running:'The airline is checking…',
+ auto:'Ticket booked at {price}. The agent stayed where Alice lets it decide.',
+ confirm:'{price} is under the ceiling but above the threshold. The agent stops and asks Alice.',
+ confirmed:'Ticket booked at {price}. Alice confirmed this exact cart, and the mandate is used up.',declined:'Alice said no. Nothing is bought.',
+ key:'Refused. This agent signs correctly, but the mandate names another one. Stealing it is useless.',limit:'Refused. {price} is above the ceiling Alice signed. The agent’s enthusiasm changes nothing.',revoked:'Refused. Alice took her mandate back. Her wallet and credentials are untouched.',many:'Refused. Several checks fail, and one would have been enough.',
+};
+const id=`delegation-${lang}`;
+---
+<figure class="delegation-lab" data-delegation-lab data-lang={lang} data-messages={JSON.stringify(messages)} data-pass={t.pass} data-fail={t.fail}>
+ <header><span class="lab-kicker">{t.kicker}</span><h3>{t.title}</h3><p data-lab-interactive hidden>{t.intro}</p></header>
+ <div class="lab-layout">
+  <section class="lab-mandate" data-lab-mandate><span class="lab-label"><Icon name="file-signature" size={17}/>{t.card}</span><dl>{t.rows.map(([a,b])=><div><dt>{a}</dt><dd>{b}</dd></div>)}</dl><svg class="lab-signature" viewBox="0 0 150 46" aria-hidden="true"><path pathLength="1" d="M6 38C18 2 32-2 30 16S10 42 18 24 42 6 42 24s-4 16 8 6 12-4 14 2 10 4 16-4 8 8 16 4 18-14 48-16"/></svg></section>
+  <div class="lab-controls" data-lab-interactive hidden>
+   <div class="lab-price"><label for={`${id}-price`}>{t.price}</label><output for={`${id}-price`} data-price>{eur(start)}</output></div>
+   <div class="lab-gauge" style={`--a:${pct(mandate.confirmAbove)}%;--b:${pct(mandate.maxAmount)}%`}><input id={`${id}-price`} type="range" min={min} max={max} step="1" value={start} data-amount/></div>
+   <ul class="lab-zones">{t.zones.map((z,i)=><li data-zone={i}><strong>{[`≤ ${eur(mandate.confirmAbove)}`,`≤ ${eur(mandate.maxAmount)}`,`> ${eur(mandate.maxAmount)}`][i]}</strong>{z}</li>)}</ul>
+   <label class="lab-toggle"><input type="checkbox" data-other/><span>{t.other}</span></label><label class="lab-toggle"><input type="checkbox" data-revoked/><span>{t.revoked}</span></label>
+   <button type="button" class="lab-send" data-send>{t.send}<Icon name="paper-plane" size={17}/></button>
+  </div>
+ </div>
+ <div class="lab-route" aria-hidden="true">{(['wallet','microchip','building'] as const).map((icon,i)=><span class="lab-stop"><Icon name={icon} size={24}/><b>{t.actors[i]}</b></span>)}<span class="lab-runner" data-runner><Icon name="file-signature" size={17}/></span></div>
+ <div class="lab-checks"><h4>{t.checksTitle}</h4><ol>{t.checks.map(check=><li data-check="pending"><span class="lab-mark" aria-hidden="true"><Icon name="check" size={13} class="mark-pass"/><Icon name="xmark" size={13} class="mark-fail"/></span><span>{check}</span><span class="sr-only" data-check-status></span></li>)}</ol></div>
+ <div class="lab-verdict" data-verdict="idle"><p role="status" data-verdict-text>{t.idle}</p><div data-confirm hidden><button type="button" data-accept>{t.confirm}</button><button type="button" data-decline>{t.decline}</button></div></div>
+ <figcaption>{t.caption}</figcaption>
+</figure>
+<script>
+ import {initDelegationLabs} from './delegation-lab';
+ initDelegationLabs();
+</script>
+<style>
+ .delegation-lab{--go:#167960;--ask:#96600d;--no:#b43f59;container:lab/inline-size;margin:28px 0 34px;padding:26px;border:1px solid var(--line);border-radius:20px;background:var(--soft)}
+ :global(.dark) .delegation-lab{--go:#77d5b7;--ask:#efbf73;--no:#ffa2b7}
+ .delegation-lab [hidden]{display:none!important}
+ .lab-kicker{font:11px/1.6 var(--font-mono);letter-spacing:.05em;color:var(--brand)}.delegation-lab h3{font-size:27px;line-height:1.2;margin:10px 0}.delegation-lab p{font-size:14px;line-height:1.7;margin:0}
+ .lab-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+ .lab-mandate,.lab-controls,.lab-checks{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:20px;min-width:0}.lab-mandate{position:relative;border-top:3px solid var(--brand);transition:opacity .3s}.lab-mandate.is-revoked dl,.lab-mandate.is-revoked .lab-signature{opacity:.4;text-decoration:line-through}
+ .lab-label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--brand);line-height:1.5}.delegation-lab dl{margin:14px 0 6px}.delegation-lab dl>div{padding:7px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px}.delegation-lab dt{font-size:12px;line-height:1.6;color:var(--muted)}.delegation-lab dd{font-size:13px;line-height:1.55;margin:0;color:var(--ink);font-weight:500}
+ .lab-signature{width:130px;height:40px;margin:10px 0 0 auto}.lab-signature path{fill:none;stroke:var(--brand);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:1}
+ .lab-price{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;line-height:1.5}.lab-price output{font-size:30px;font-weight:600;letter-spacing:-.04em;white-space:nowrap}
+ .lab-gauge{margin:12px 0 10px}.lab-gauge input{appearance:none;width:100%;height:14px;margin:0;border-radius:7px;cursor:pointer;background:linear-gradient(90deg,var(--go) 0 var(--a),var(--ask) var(--a) var(--b),var(--no) var(--b))}.lab-gauge input::-webkit-slider-thumb{appearance:none;width:28px;height:28px;border-radius:50%;background:var(--surface);border:4px solid var(--ink)}.lab-gauge input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--surface);border:4px solid var(--ink)}
+ .delegation-lab .lab-zones{list-style:none;padding:0;margin:0 0 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.delegation-lab .lab-zones li{margin:0;font-size:12px;line-height:1.45;opacity:.8}.delegation-lab .lab-zones li.is-active{opacity:1;font-weight:600}.lab-zones strong{display:block;font-size:12px}.lab-zones li:nth-child(1) strong{color:var(--go)}.lab-zones li:nth-child(2) strong{color:var(--ask)}.lab-zones li:nth-child(3) strong{color:var(--no)}
+ .lab-toggle{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.5;padding:7px 0;cursor:pointer}.lab-toggle input{width:18px;height:18px;accent-color:var(--action);flex-shrink:0}
+ .lab-send,.lab-verdict button{border:1px solid var(--action);border-radius:6px;background:var(--action);color:var(--on-action);font-size:14px;font-weight:500;line-height:1.2;padding:14px 18px}.lab-send{display:flex;justify-content:center;align-items:center;gap:12px;width:100%;margin-top:12px;--fa-primary-color:var(--on-action)}.lab-send:hover,.lab-verdict button:hover{background:var(--action-hover)}.lab-send:disabled{opacity:.6}
+ .lab-route{position:relative;display:flex;justify-content:space-between;margin:26px 8px 22px}.lab-route::before{content:'';position:absolute;left:40px;right:40px;top:25px;border-top:2px dashed var(--line)}.lab-stop{position:relative;width:84px;text-align:center;font-size:12px;line-height:1.5}.lab-stop b{display:block;font-weight:500;margin-top:6px}.lab-stop :global(.fa-icon){box-sizing:content-box;padding:13px;border-radius:15px;background:var(--surface);border:1px solid var(--line)}
+ .lab-runner{position:absolute;z-index:1;top:9px;left:42px;margin-left:-16px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--action);--fa-primary-color:#fff;opacity:0}
+ .delegation-lab h4{font-size:15px;margin:0 0 10px;letter-spacing:-.02em}.delegation-lab ol{list-style:none;padding:0;margin:0}.delegation-lab ol li{display:flex;gap:11px;align-items:center;font-size:14px;line-height:1.5;margin:0;padding:6px 0;color:var(--ink)}
+ .lab-mark{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .2s}.lab-mark :global(.fa-icon){display:none;--fa-primary-color:var(--surface);--fa-secondary-color:var(--surface);--fa-secondary-opacity:1}
+ [data-check=true] .lab-mark{background:var(--go);border-color:var(--go)}[data-check=true] .lab-mark :global(.mark-pass){display:inline-flex}[data-check=false] .lab-mark{background:var(--no);border-color:var(--no)}[data-check=false] .lab-mark :global(.mark-fail){display:inline-flex}.delegation-lab ol li[data-check=false]{color:var(--no);font-weight:600}
+ .lab-verdict{--tone:var(--brand);margin-top:16px;padding:16px 18px;border-left:3px solid var(--tone);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--tone) 9%,var(--surface))}.lab-verdict[data-verdict=auto]{--tone:var(--go)}.lab-verdict[data-verdict=confirm]{--tone:var(--ask)}.lab-verdict[data-verdict=refused]{--tone:var(--no)}.delegation-lab .lab-verdict p{color:var(--ink);font-size:15px;min-height:3.4em}.lab-verdict>div{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.lab-verdict button[data-decline]{background:transparent;color:var(--ink);border-color:var(--line)}
+ .delegation-lab figcaption{font-size:12px;line-height:1.6;color:var(--muted);margin-top:14px}
+ @container lab (max-width:560px){.lab-layout{grid-template-columns:1fr}.delegation-lab h3{font-size:23px}}
+ @media(max-width:720px){.delegation-lab{padding:16px}.lab-mandate,.lab-controls,.lab-checks{padding:16px}}
+</style>

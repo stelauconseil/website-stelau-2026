@@ -1,0 +1,27 @@
+---
+import Icon from '@/components/Icon/Icon.astro';
+import type {Locale} from '@/config/site';
+const {lang}=Astro.props as {lang:Locale};
+const fr=lang==='fr';
+---
+<figure class="mandate-exposure" data-exposure>
+ <div class="exposure-row exposure-open"><header><Icon name="wallet" size={24}/><h3>{fr?'L’agent tient le wallet':'The agent holds the wallet'}</h3><strong>{fr?'Sans plafond':'No ceiling'}</strong></header><div class="exposure-track" aria-hidden="true"><span></span></div><p>{fr?'Le journal dit « Alice a présenté ». C’était l’agent.':'The log says “Alice presented”. It was the agent.'}</p></div>
+ <div class="exposure-row exposure-bounded"><header><Icon name="file-signature" size={24}/><h3>{fr?'L’agent tient un mandat':'The agent holds a mandate'}</h3><strong>{fr?'900 € maximum':'€900 maximum'}</strong></header><div class="exposure-track" aria-hidden="true"><span></span><i></i></div><p>{fr?'Deux signatures : celle d’Alice sur la délégation, celle de l’agent sur chaque acte.':'Two signatures: Alice’s on the delegation, the agent’s on each act.'}</p></div>
+ <figcaption>{fr?'Exposition maximale dans l’exemple d’Alice. Longueurs illustratives.':'Maximum exposure in Alice’s example. Lengths are illustrative.'}</figcaption>
+</figure>
+<script>
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('[data-exposure]').forEach(figure=>{
+  new IntersectionObserver(([entry],observer)=>{if(entry.isIntersecting){figure.classList.add('is-running');observer.disconnect();}},{threshold:.4}).observe(figure);
+ });
+</script>
+<style>
+ .mandate-exposure{--risk:#b43f59;--safe:#167960;margin:28px 0 34px;display:grid;gap:12px}
+ :global(.dark) .mandate-exposure{--risk:#ffa2b7;--safe:#77d5b7}
+ .exposure-row{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:20px 22px;overflow:hidden}.exposure-open{--tone:var(--risk)}.exposure-bounded{--tone:var(--safe)}
+ .exposure-row header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;--fa-primary-color:var(--tone)}.mandate-exposure h3{font-size:19px;margin:0;letter-spacing:-.025em}.exposure-row strong{margin-left:auto;color:var(--tone);font-size:16px}
+ .exposure-track{position:relative;height:12px;margin:16px -22px 14px 0;background:var(--soft);border-radius:6px 0 0 6px}.exposure-track span{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--tone) 35%,var(--surface)),var(--tone));transform-origin:left}
+ .exposure-bounded .exposure-track span{width:30%;border-radius:6px 0 0 6px}.exposure-track i{position:absolute;left:30%;top:-6px;height:24px;width:4px;border-radius:2px;background:var(--tone)}
+ .mandate-exposure p{font-size:14px;line-height:1.6;margin:0}.mandate-exposure figcaption{font-size:12px;line-height:1.6;color:var(--muted)}
+ .is-running .exposure-track span{animation:exposure-grow 2.4s cubic-bezier(.3,0,.5,1) both}.is-running .exposure-bounded .exposure-track span{animation-duration:.7s}
+ @keyframes exposure-grow{from{transform:scaleX(0)}}
+</style>

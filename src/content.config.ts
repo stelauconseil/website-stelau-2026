@@ -3,7 +3,7 @@ import { defineCollection, reference } from 'astro:content';
 import { z } from 'astro/zod';
 const blog = defineCollection({
   loader: glob({ pattern: '**/[^_]*{md,mdx}', base: './src/data/blog' }),
-  schema: ({image}) => z.object({title:z.string(), description:z.string(), authors:z.array(reference('authors')), pubDate:z.coerce.date(), updatedDate:z.coerce.date().optional(), heroImage:image().optional(), categories:z.array(z.string()).default([]), mappingKey:z.string(), draft:z.boolean().default(false)}),
+  schema: ({image}) => z.object({title:z.string(), description:z.string(), authors:z.array(reference('authors')), pubDate:z.coerce.date(), updatedDate:z.coerce.date().optional(), heroImage:image().optional(), heroScene:z.enum(['agent-mandate']).optional(), categories:z.array(z.string()).default([]), mappingKey:z.string(), draft:z.boolean().default(false)}),
 });
 const authors = defineCollection({
   loader: glob({pattern:'**/[^_]*{md,mdx}',base:'./src/data/authors'}),
