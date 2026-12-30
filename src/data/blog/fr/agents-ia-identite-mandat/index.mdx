@@ -12,12 +12,13 @@ draft: false
 
 import DelegationLab from '@/components/Blog/Delegation/DelegationLab.astro';
 import MandateExposure from '@/components/Blog/Delegation/MandateExposure.astro';
+import MandateSlides from '@/components/Blog/Delegation/MandateSlides.astro';
 
 **Prenez une liste de courses. Un billet plié dedans. Et cette phrase, lancée depuis la porte : « Si c’est plus cher, tu m’appelles. »**
 
 Tout y est. Ce qu’il faut rapporter, jusqu’à combien, et à quel moment revenir demander. Personne n’aurait l’idée d’y joindre sa carte d’identité, son code bancaire et le double des clés.
 
-Avec les agents IA, la tentation est pourtant là : leur ouvrir le portefeuille en entier, parce que c’est plus simple. J’ai proposé l’inverse à **ID Unlocked**, à Angers, les 24 et 25 novembre 2026, aux côtés d’Alexis Delamare Deboutteville, cofondateur de [Verifiables](https://verifiables.com/). Notre titre : *AI agents: an identity or a mandate?*
+Avec les agents IA, la tentation est pourtant là : leur ouvrir le portefeuille en entier, parce que c’est plus simple. J’ai proposé l’inverse à **ID Unlocked**, à Angers, les 24 et 25 novembre 2026, aux côtés d’Alexis Delamare Deboutteville, cofondateur de [Verifiables](https://verifiables.com/). Notre titre : *AI agents: an identity or a mandate?* [Les slides sont plus bas](#slides).
 
 ## Deux questions dans la même phrase
 
@@ -31,7 +32,7 @@ Entre les deux, il faut un lien que l’on puisse vérifier : une clé. Le manda
 
 ## Lâchez l’agent dans la nature
 
-Voici Alice, acheteuse de voyages. Il lui faut un vol pour Paris à moins de 900 €. Son agent prépare un mandat, elle le relit, puis le signe dans son wallet. Jusqu’à 600 €, il se débrouille. Au-delà, il demande.
+Voici Alice, acheteuse de voyages. Il lui faut un vol pour Paris à moins de 900 €. Son agent prépare un mandat, elle le relit, puis le signe dans son wallet. Jusqu’à 600 €, il se débrouille. Au-delà, il demande.
 
 <DelegationLab lang="fr"/>
 
@@ -53,11 +54,17 @@ Avec un mandat, la réponse est un nombre. Et si l’agent déraille, on révoqu
 
 ## Ce qu’une signature ne réglera pas
 
-Une signature prouve qu’Alice a accepté un panier. Elle ne prouve pas que l’agent a bien choisi. Un vol à 872 € avec deux escales nocturnes peut être parfaitement autorisé, et parfaitement pénible.
+Une signature prouve qu’Alice a accepté un panier. Elle ne prouve pas que l’agent a bien choisi. Un vol à 872 € avec deux escales nocturnes peut être parfaitement autorisé, et parfaitement pénible.
 
 D’autres chantiers restent ouverts. Quand un agent en appelle un autre, les droits doivent se resserrer à chaque étape. Une clé trop stable peut servir à profiler son utilisateur. Et si l’agent reste dans son mandat mais choisit mal, qui répond ? À Angers, nous avons gardé cette question pour la discussion.
 
 Les protocoles, eux, se bousculent. Google a confié [AP2](https://ap2-protocol.org/) à l’Alliance FIDO, les réseaux de paiement avancent leurs propres réponses, et le [règlement eIDAS 2](https://eur-lex.europa.eu/eli/reg/2024/1183/oj) installe le wallet européen dans le paysage. Les briques existent. L’assemblage commence.
+
+## Toute la présentation, à votre rythme
+
+Le raisonnement complet tient en 34 slides, des quatre couches de confiance au contenu exact du mandat d’Alice. Commencez par le chapitre qui vous intrigue.
+
+<MandateSlides lang="fr"/>
 
 ## Écrivons la liste avant d’envoyer l’agent
 
