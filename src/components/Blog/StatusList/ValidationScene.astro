@@ -1,0 +1,77 @@
+---
+// The validation order of RFC 10100, section 8.3, with cases the reader can try.
+import type {Locale} from '@/config/site';
+import Icon from '@/components/Icon/Icon.astro';
+import {scenarios} from '@/lib/status-list/status-list';
+import {arrow,at,card,cell,clock,cross,defs,halo,key,lens,list,server,tag,text} from './art';
+const {lang}=Astro.props as {lang:Locale};
+const fr=lang==='fr';
+const t=fr?{
+ kicker:'SCHÉMA 3 / LA VALIDATION',title:'Huit contrôles, dans cet ordre',intro:'Choisissez une situation et regardez où le vérificateur s’arrête.',group:'Situation à contrôler',
+ cases:['Jeton valide','Jeton révoqué','Jeton expiré','Mauvaise liste','Liste périmée','Index hors liste'],
+ steps:[['Valider le jeton lui-même','signature, dates, attributs'],['Y trouver la référence','status, status_list, uri, idx'],['Récupérer la liste','à l’adresse uri'],['Vérifier sa signature','et les champs obligatoires'],['Contrôler ses champs','sub = uri, exp, iat, ttl'],['Décompresser','DEFLATE / ZLIB'],['Lire la case','dans les limites de la liste'],['Interpréter la valeur','0x00, 0x01, 0x02…']],
+ done:'validé',failed:'échec',skipped:'non exécuté',passed:'exp dépassé',replay:'Rejouer',caption:'Simulation pédagogique de la RFC 10100, § 8.3. L’étape 0 regroupe les contrôles propres au jeton, qui passent toujours en premier.',
+ label:'Illustration du contrôle en cours',static:'Le jeton passe d’abord ses propres contrôles. Viennent ensuite les sept étapes propres à la liste. Au premier échec, on ne peut plus rien affirmer sur le statut.',
+}:{
+ kicker:'DRAWING 3 / VALIDATION',title:'Eight checks, in this order',intro:'Pick a situation and see where the Relying Party stops.',group:'Situation to check',
+ cases:['Valid token','Revoked token','Expired token','Wrong list','Stale list','Index out of range'],
+ steps:[['Validate the token itself','signature, dates, attributes'],['Find the reference in it','status, status_list, uri, idx'],['Fetch the list','at the uri address'],['Verify its signature','and the required fields'],['Check its fields','sub = uri, exp, iat, ttl'],['Decompress','DEFLATE / ZLIB'],['Read the slot','within the bounds of the list'],['Interpret the value','0x00, 0x01, 0x02…']],
+ done:'passed',failed:'failed',skipped:'not run',passed:'exp has passed',replay:'Replay',caption:'Teaching simulation of RFC 10100, section 8.3. Step 0 stands for the token’s own checks, which always come first.',
+ label:'Drawing of the current check',static:'The token first goes through its own checks. Then come the seven steps that concern the list. At the first failure, nothing more can be said about the status.',
+};
+const messages=fr?{
+ running:'Contrôle en cours…',
+ valid:'Case 1, valeur 0x00 : VALID. Rien ne s’oppose au jeton du côté du statut. Vos autres règles métier s’appliquent toujours.',
+ revoked:'Case 0, valeur 0x01 : INVALID. Tous les contrôles ont réussi, et c’est bien pour cela que la réponse est fiable : le jeton est révoqué.',
+ 'token-expired':'Jeton rejeté, sans même récupérer la liste. Un statut VALID ne ressusciterait pas un jeton expiré.',
+ 'other-list':'Le sub de la liste diffère de l’uri du jeton. Cette liste parle d’autres jetons : aucune conclusion possible, le jeton devrait être rejeté.',
+ 'list-expired':'La date exp de la liste est dépassée. Elle a peut-être raison, mais on ne peut plus s’y fier : le jeton devrait être rejeté.',
+ 'out-of-bounds':'La liste a seize cases, de 0 à 15. L’index 16 n’existe pas : aucune conclusion possible, le jeton devrait être rejeté.',
+}:{
+ running:'Checking…',
+ valid:'Slot 1, value 0x00: VALID. As far as status goes, nothing stands in the way. Your other business rules still apply.',
+ revoked:'Slot 0, value 0x01: INVALID. Every check passed, which is exactly why the answer can be trusted: the token is revoked.',
+ 'token-expired':'Token rejected, without even fetching the list. A VALID status would not bring an expired token back to life.',
+ 'other-list':'The sub of the list differs from the uri in the token. This list is about other tokens: no conclusion is possible, and the token should be rejected.',
+ 'list-expired':'The exp date of the list has passed. It may still be right, but it can no longer be relied upon: the token should be rejected.',
+ 'out-of-bounds':'The list has sixteen slots, from 0 to 15. Index 16 does not exist: no conclusion is possible, and the token should be rejected.',
+};
+const row=(values:number[],x:number,y:number,w=26)=>values.map((v,i)=>at(x+i*w,y,cell(w>20?String(v):'',v===1,w,w>20?36:18))).join('');
+const views=[
+ at(82,48,card(),1.75),
+ at(40,60,card(),1.3)+at(154,72,tag('uri',56),1.3)+at(154,112,tag('idx',56),1.3),
+ at(66,160,server(),1.15)+arrow('M116 104H172',[184,104,0])+at(194,52,list(),1.15),
+ at(70,34,list(),1.6)+at(146,140,lens(28))+at(214,84,key(),1.25),
+ `<rect x="60" y="34" width="180" height="38" fill="var(--cream)" stroke="var(--o)" stroke-width="1.3"/><text x="150" y="58" class="tsl-inked" text-anchor="middle" data-fields>sub = uri</text>`+at(80,118,clock(300,60),1.2)+at(150,118,clock(75,180),1.2)+at(220,118,clock(180,0),1.2)+['iat','exp','ttl'].map((s,i)=>text(80+i*70,168,s,'tsl-num')).join(''),
+ row([1,0,1,1],22,90,14)+row([0,1,0,0],22,108,14)+arrow('M94 108H128',[140,108,0])+row([1,0,1,1,1,0,0,1],154,82,16)+row([1,0,1,0,0,0,1,1],154,100,16),
+ row([1,0,0,1,1,1,0,1],46,78)+Array.from({length:8},(_,i)=>text(59+i*26,68,String(i),'tsl-num')).join('')+`<g class="tsl-move" data-lens style="transform:translate(85px,96px)">${lens(24)}</g>`,
+ `<path d="M150 178V44" stroke="var(--o)" stroke-width="6" stroke-linecap="round"/><g data-sign="valid"><path d="M150 52H226L242 69L226 86H150Z" fill="var(--mint)" stroke="var(--o)" stroke-width="1.5"/>${text(192,75,'0x00','tsl-inked')}</g><g data-sign="invalid"><path d="M150 100H74L58 117L74 134H150Z" fill="var(--orange)" stroke="var(--o)" stroke-width="1.5"/>${text(108,123,'0x01','tsl-inked')}</g>`,
+];
+---
+<figure class="tsl tsl-check" data-tsl-check data-messages={JSON.stringify(messages)} data-words={JSON.stringify([t.done,t.failed,t.skipped,t.passed])}>
+ <header><span class="tsl-kicker">{t.kicker}</span><h3>{t.title}</h3><p data-tsl-interactive hidden>{t.intro}</p></header>
+ <div class="check-cases" role="group" aria-label={t.group} data-tsl-interactive hidden>{scenarios.map((s,i)=><button type="button" data-case={s} aria-pressed={i===0?'true':'false'}>{t.cases[i]}</button>)}</div>
+ <div class="check-layout">
+  <ol start="0">{t.steps.map(([a,b],i)=><li data-check="pending"><span class="check-mark" aria-hidden="true"><b>{i}</b><Icon name="check" size={13} class="mark-pass"/><Icon name="xmark" size={13} class="mark-fail"/></span><span><strong>{a}</strong><small>{b}</small></span><span class="sr-only" data-check-word></span></li>)}</ol>
+  <div class="tsl-stage" data-tsl-interactive hidden><svg viewBox="0 0 300 200" role="img" aria-label={t.label}><Fragment set:html={defs+halo(150,170,140,28)}/>{views.map((v,i)=><g class:list={['tsl-show',{'is-on':i===0}]} data-view={i} set:html={v}/>)}<g class="tsl-show" data-view-fail set:html={at(276,24,`<circle r="22" fill="var(--sheet)" stroke="var(--rust)" stroke-width="3"/>`+cross('check-cross'))}/></svg></div>
+ </div>
+ <div class="check-verdict" data-verdict="pending"><p role="status" data-verdict-text>{t.static}</p><button type="button" data-replay data-tsl-interactive hidden>{t.replay}</button></div>
+ <figcaption>{t.caption}</figcaption>
+</figure>
+<script>
+ import {initValidation} from './validation';
+ initValidation();
+</script>
+<style>
+ .tsl-check header p{font-size:14px;line-height:1.7;margin:-10px 0 0}
+ .check-cases{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.check-cases button{border:1px solid var(--line);border-radius:30px;background:var(--surface);color:var(--ink);font-size:13px;line-height:1.3;padding:9px 14px}.check-cases button:hover{border-color:var(--brand)}.check-cases button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
+ .check-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px;align-items:stretch}.check-layout:has(>.tsl-stage[hidden]){grid-template-columns:1fr}.check-layout .tsl-stage{display:flex;align-items:center}
+ .tsl-check ol{list-style:none;margin:0;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:13px;color:var(--ink)}.tsl-check li{display:flex;gap:12px;align-items:center;margin:0;padding:7px 0;line-height:1.35;transition:opacity .3s}.tsl-check li strong{display:block;font-size:14px}.tsl-check li small{font-size:12px;color:var(--muted)}
+ .check-mark{width:27px;height:27px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--line);border-radius:50%;transition:background .25s}.check-mark b{font:600 14px/1 Georgia,serif}.check-mark :global(.fa-icon){display:none;--fa-primary-color:var(--surface);--fa-secondary-color:var(--surface);--fa-secondary-opacity:1}
+ li[data-check=true] .check-mark{background:var(--good);border-color:var(--good)}li[data-check=true] .check-mark :global(.mark-pass),li[data-check=false] .check-mark :global(.mark-fail){display:inline-flex}li[data-check=true] b,li[data-check=false] b{display:none}li[data-check=false] .check-mark{background:var(--alert);border-color:var(--alert)}li[data-check=false] strong{color:var(--alert)}li[data-check=skipped]{opacity:.55}li[data-check=current] .check-mark{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 20%,transparent)}
+ .tsl-check :global(.check-cross){fill:none;stroke:var(--rust);stroke-width:5;stroke-linecap:round}
+ .tsl-check :global([data-sign]){transition:opacity .3s}.tsl-check :global([data-sign].is-off){opacity:.25}
+ .check-verdict{--tone:var(--brand);display:flex;gap:16px;align-items:center;justify-content:space-between;margin-top:16px;padding:15px 18px;border-left:3px solid var(--tone);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--tone) 9%,var(--surface))}.check-verdict[data-verdict=valid]{--tone:var(--good)}.check-verdict:is([data-verdict=invalid],[data-verdict=rejected],[data-verdict=unknown]){--tone:var(--alert)}.check-verdict p{color:var(--ink);font-size:15px;line-height:1.65;margin:0;min-height:5em}
+ .check-verdict button{flex-shrink:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:13px;line-height:1.2;padding:11px 14px}
+ @container tsl (max-width:560px){.check-layout{grid-template-columns:minmax(0,1fr)}.check-layout .tsl-stage{order:-1}.check-layout .tsl-stage>svg{max-height:200px}.check-verdict{flex-direction:column;align-items:flex-start}}
+</style>

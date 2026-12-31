@@ -1,0 +1,130 @@
+---
+title: "Révoquer en un bit : les Token Status Lists expliquées"
+description: "La RFC 10100 vient de paraître. Elle dit si un jeton signé est encore valable, sans révéler lequel on contrôle. Visite guidée en quatre schémas animés."
+authors: [julien-erhard]
+pubDate: 2026-12-31T09:00:00+01:00
+heroImage: ../../../../assets/images/status-list/token-status-list.webp
+heroScene: status-list
+categories: [standards, identity]
+mappingKey: token-status-list-rfc-10100
+draft: false
+---
+
+import BitArrayScene from '@/components/Blog/StatusList/BitArrayScene.astro';
+import RolesScene from '@/components/Blog/StatusList/RolesScene.astro';
+import ValidationScene from '@/components/Blog/StatusList/ValidationScene.astro';
+import PrivacyScene from '@/components/Blog/StatusList/PrivacyScene.astro';
+import StatusReader from '@/components/Blog/StatusList/StatusReader.astro';
+
+**Un permis de conduire retiré reste un très beau permis. La photo est la bonne, l’hologramme brille, la date de validité court encore. Il lui manque juste le droit de conduire.**
+
+Les jetons numériques ont le même défaut. Une fois signé, un jeton le reste : sa signature sera aussi exacte demain qu’aujourd’hui, même si son émetteur a changé d’avis entre-temps. Il faut donc un endroit où écrire ce qui a changé, et une façon de le lire qui ne transforme pas chaque contrôle en mouchard.
+
+C’est l’objet de la [RFC 10100, *Token Status List*](https://datatracker.ietf.org/doc/rfc10100/), publiée par l’IETF en décembre 2026. Son idée tient en une phrase : **un grand tableau de bits, signé, où chaque jeton connaît le numéro de sa case.**
+
+## Pourquoi ne pas simplement demander à l’émetteur ?
+
+On sait déjà le faire, et chaque méthode a son prix. L’introspection OAuth interroge l’émetteur à chaque jeton. Les listes de certificats révoqués (CRL) passent mal à l’échelle. OCSP révèle à un tiers ce que l’on est en train de consulter. Les jetons très courts évitent la question, mais obligent l’émetteur à en refabriquer sans cesse.
+
+La Token Status List cherche un équilibre entre passage à l’échelle, sécurité et vie privée. Elle s’applique aux jetons protégés par JOSE ou COSE : JWT, SD-JWT VC, CWT, ou encore les mdoc du permis de conduire mobile.
+
+## Un tableau, et une case par jeton
+
+Prenons seize jetons, comme dans l’exemple de la norme. Suivez-les depuis leur case jusqu’à la liste signée.
+
+<BitArrayScene lang="fr"/>
+
+Dans le jeton lui-même, la norme n’ajoute que deux informations : l’adresse de la liste et le numéro de la case.
+
+```json
+{
+  "status": {
+    "status_list": {
+      "idx": 0,
+      "uri": "https://example.com/statuslists/1"
+    }
+  }
+}
+```
+
+Remarquez ce qui n’y est pas : le statut. Le jeton dit seulement **où regarder**. C’est pour cela que l’on peut le révoquer sans jamais y toucher.
+
+## Lire une case, sans se tromper de voisin
+
+La lecture tient en quatre lignes. On cherche l’octet, puis le décalage dans l’octet, et on isole les bits utiles.
+
+```python
+octet    = tableau[idx * bits // 8]
+decalage = idx * bits % 8
+masque   = (1 << bits) - 1
+statut   = (octet >> decalage) & masque
+```
+
+Le piège est dans le sens de lecture. Les octets se suivent de gauche à droite, mais les bits se numérotent **de droite à gauche**. Inversez-les, et vous obtiendrez une réponse parfaitement plausible, au sujet du jeton de quelqu’un d’autre.
+
+<StatusReader lang="fr"/>
+
+Un bit suffit pour dire valide ou invalide. Avec deux bits, on peut aussi exprimer `SUSPENDED`, le statut d’un jeton mis en pause. La norme autorise 1, 2, 4 ou 8 bits par jeton, et la même taille vaut pour toute la liste.
+
+## Combien pèse un million de statuts ?
+
+Avec un bit par jeton, un million de statuts occupe 122 Ko avant compression. Or une liste réelle contient surtout des zéros, et DEFLATE adore les répétitions. Nous avons fait l’essai avec des révocations tirées au hasard :
+
+| Jetons révoqués, sur un million | Liste compressée |
+| --- | --- |
+| aucun | 144 octets |
+| 0,1 % | environ 2 Ko |
+| 1 % | environ 14 Ko |
+| 10 % | environ 68 Ko |
+| 50 % | environ 122 Ko |
+
+À 1 % de révocations, le statut d’un million de jetons pèse donc moins qu’une petite photo. À 50 %, le hasard gagne et la compression ne sert plus à rien. Ces tailles ne comptent ni l’encodage base64url, ni la signature.
+
+## Cinq rôles pour une seule liste
+
+Qui remplit le tableau ? Qui le distribue ? La norme sépare ces rôles, même si une seule organisation peut en tenir plusieurs.
+
+<RolesScene lang="fr"/>
+
+La séparation est utile. Comme la liste est signée, on peut confier son hébergement à un CDN sans lui confier la vérité : il distribue le tableau, mais ne peut pas en changer une case sans que cela se voie.
+
+## Valider, dans le bon ordre
+
+Avoir la liste ne suffit pas. Encore faut-il que ce soit la bonne, qu’elle soit fraîche, et que le jeton mérite qu’on la consulte. Le premier contrôle porte donc sur le jeton, et **un jeton déjà invalide n’a pas besoin de statut**.
+
+<ValidationScene lang="fr"/>
+
+Deux réponses se ressemblent, à tort. « Le jeton est révoqué » est une information sûre, obtenue après huit contrôles réussis. « Je ne peux pas conclure » est un échec : liste périmée, mauvaise adresse, index hors limites. Dans ce second cas, la norme recommande aussi de rejeter le jeton, mais vos journaux et vos messages d’erreur gagneront à distinguer les deux.
+
+## Une révocation n’est pas instantanée
+
+Une liste se garde en cache. C’est ce qui la rend rapide, économe et utilisable hors ligne. C’est aussi ce qui crée un délai : tant que le vérificateur garde son ancienne copie, il ignore la dernière révocation.
+
+Deux champs encadrent ce délai :
+
+- **`exp`** est une date. Une fois passée, la liste ne doit plus servir.
+- **`ttl`** est une durée en secondes. Elle dit combien de temps garder une copie avant d’en demander une nouvelle.
+
+Dans l’exemple de la norme, `ttl` vaut 43 200 secondes, soit douze heures. Pour un badge de piscine, c’est confortable. Pour l’accès à une salle des coffres, un peu moins. **Le bon réglage dépend du risque**, et il se décide avec les métiers. Si le serveur envoie aussi des en-têtes de cache HTTP, ce sont `exp` et `ttl` qui priment.
+
+## Se cacher dans la foule
+
+Voici la partie la plus élégante. Le vérificateur ne demande jamais le statut d’un jeton. Il télécharge la liste entière et lit la case chez lui. L’émetteur voit passer une requête, sans savoir pour qui.
+
+<PrivacyScene lang="fr"/>
+
+Cet anonymat a ses limites, et la norme les énonce sans détour. L’adresse IP du vérificateur reste visible de celui qui héberge la liste. Une liste publique laisse deviner le nombre de révocations. Et le statut `SUSPENDED` en dit davantage sur une personne que `INVALID` : avant de l’adopter, demandez-vous si révoquer puis réémettre ne suffirait pas.
+
+## Avant de vous lancer
+
+Cinq décisions à prendre avant d’écrire la première ligne de code :
+
+1. **La taille du statut.** Un bit, sauf besoin réel de `SUSPENDED` ou d’un statut propre à votre application.
+2. **La valeur de départ.** Initialisez toutes les cases à la valeur la plus courante, en général `VALID`. Le nombre de jetons émis reste ainsi masqué.
+3. **L’attribution des index.** Au hasard plutôt qu’à la suite, et jamais deux fois la même case. Un jeton réémis reçoit une case neuve.
+4. **La fraîcheur.** Fixez `ttl` et `exp` selon le délai de révocation que vous acceptez.
+5. **La confiance.** La norme n’impose aucune méthode pour savoir quelle clé a le droit de signer la liste. À votre écosystème de le préciser.
+
+Pour vos tests, la norme fournit des vecteurs complets, de 1 à 8 bits. Servez-vous-en : une erreur de sens de lecture ne provoque aucune exception, seulement de mauvaises réponses.
+
+Chez Stelau, nous travaillons sur l’émission, les [wallets](/expertises/wallets-identite-numerique/) et les vérificateurs. Si la révocation est le chapitre que votre projet repousse depuis six mois, [parlons-en](/contact/). **Un bit, c’est déjà un bon début.**

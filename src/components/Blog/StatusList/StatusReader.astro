@@ -1,0 +1,47 @@
+---
+// The reader picks an index; the page reads the bits exactly as a Relying Party would.
+import type {Locale} from '@/config/site';
+import {hex,oneBit,pack,twoBits} from '@/lib/status-list/status-list';
+const {lang}=Astro.props as {lang:Locale};
+const fr=lang==='fr';
+const examples=[oneBit,twoBits];
+const t=fr?{kicker:'À VOUS DE LIRE',title:'Choisissez un jeton, lisez son statut',size:'Taille d’un statut',sizes:['1 bit par jeton','2 bits par jeton'],index:'Index du jeton',byte:'octet',caption:'Les deux exemples de la RFC 10100, § 4.1. Le calcul est fait dans votre navigateur.'}
+:{kicker:'YOUR TURN TO READ',title:'Pick a token, read its status',size:'Size of a status',sizes:['1 bit per token','2 bits per token'],index:'Token index',byte:'byte',caption:'Both examples come from RFC 10100, section 4.1. The calculation runs in your browser.'};
+const names=fr?['VALID, le jeton est valide','INVALID, le jeton est révoqué','SUSPENDED, le jeton est suspendu','valeur propre à l’application']:['VALID, the token is valid','INVALID, the token is revoked','SUSPENDED, the token is on hold','application-specific value'];
+---
+<figure class="tsl tsl-reader" data-tsl-reader data-names={JSON.stringify(names)} data-byte={t.byte}>
+ <header><span class="tsl-kicker">{t.kicker}</span><h3>{t.title}</h3></header>
+ <div class="reader-sizes" role="group" aria-label={t.size} data-tsl-interactive hidden>{examples.map((e,i)=><button type="button" data-size={e.bits} aria-pressed={i===0?'true':'false'}>{t.sizes[i]}</button>)}</div>
+ {examples.map((e,n)=><div data-example={e.bits} hidden={n>0}>
+  <div class="reader-index" role="group" aria-label={t.index} data-tsl-interactive hidden>{e.statuses.map((_,i)=><button type="button" data-index={i} aria-pressed={i===9?'true':'false'}>{i}</button>)}</div>
+  <div class="reader-bytes">{[...pack(e.statuses,e.bits)].map((value,b)=><div><span class="reader-name">{t.byte} {b} = {hex(value)}</span><div class="reader-bits">{Array.from({length:8},(_,k)=>7-k).map(bit=><span data-bit={b*8+bit} class:list={{'is-one':value>>bit&1}}>{value>>bit&1}<small>{bit}</small></span>)}</div></div>)}</div>
+ </div>)}
+ <div class="reader-result" data-tsl-interactive hidden><code data-formula></code><p role="status" data-result></p></div>
+ <figcaption>{t.caption}</figcaption>
+</figure>
+<script>
+ import {hex,locate,oneBit,pack,readStatus,twoBits} from '@/lib/status-list/status-list';
+ document.querySelectorAll<HTMLElement>('[data-tsl-reader]').forEach(root=>{
+  const names=JSON.parse(root.dataset.names!) as string[],sizes=[...root.querySelectorAll<HTMLButtonElement>('[data-size]')],panels=[...root.querySelectorAll<HTMLElement>('[data-example]')];
+  let example=oneBit,index=9;
+  const render=()=>{
+   const {statuses,bits}=example,bytes=pack(statuses,bits),{byte,shift,mask}=locate(index,bits),status=readStatus(bytes,index,bits);
+   sizes.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.size)===bits)));
+   panels.forEach(p=>{p.hidden=Number(p.dataset.example)!==bits;
+    p.querySelectorAll<HTMLElement>('[data-index]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.index)===index)));
+    p.querySelectorAll<HTMLElement>('[data-bit]').forEach(b=>{const n=Number(b.dataset.bit)-index*bits;b.classList.toggle('is-read',n>=0&&n<bits);});});
+   root.querySelector('[data-formula]')!.textContent=`${root.dataset.byte} ${byte} : (${hex(bytes[byte])} >> ${shift}) & ${mask} = ${status}`;
+   root.querySelector('[data-result]')!.textContent=`idx ${index} → ${hex(status)} ${names[status]}`;
+  };
+  sizes.forEach(b=>b.addEventListener('click',()=>{example=Number(b.dataset.size)===1?oneBit:twoBits;index=Math.min(index,example.statuses.length-1);render();}));
+  root.querySelectorAll<HTMLElement>('[data-index]').forEach(b=>b.addEventListener('click',()=>{index=Number(b.dataset.index);render();}));
+  root.querySelectorAll<HTMLElement>('[data-tsl-interactive]').forEach(el=>{el.hidden=false;});render();
+ });
+</script>
+<style>
+ .reader-sizes,.reader-index{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.tsl-reader button{border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;line-height:1.3}.tsl-reader button:hover{border-color:var(--brand)}.tsl-reader button[aria-pressed=true]{background:var(--action);border-color:var(--action);color:var(--on-action)}
+ .reader-sizes button{border-radius:30px;padding:9px 14px}.reader-index button{width:36px;height:36px;border-radius:50%;padding:0;font-family:var(--font-mono)}
+ .reader-bytes{display:flex;flex-wrap:wrap;gap:42px 24px;padding:18px 18px 34px;background:var(--surface);border:1px solid var(--line);border-radius:13px}.reader-name{display:block;font:600 14px/1.6 var(--font-mono);color:var(--ink);margin-bottom:8px}
+ .reader-bits{display:flex}.reader-bits>span{position:relative;width:31px;height:38px;display:flex;align-items:center;justify-content:center;margin-left:-1px;border:1px solid var(--o);background:var(--sheet);color:var(--o);font:600 17px/1 var(--font-mono);transition:transform .25s}.reader-bits>.is-one{background:var(--orange)}.reader-bits>.is-read{z-index:1;transform:translateY(-5px);outline:3px solid var(--brand);outline-offset:1px}.reader-bits small{position:absolute;top:44px;font:12px/1 var(--font-mono);color:var(--muted)}
+ .reader-result{margin-top:16px;padding:15px 18px;border-left:3px solid var(--brand);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--brand) 9%,var(--surface))}.reader-result code{font-size:14px;background:none!important;padding:0!important}.reader-result p{margin:6px 0 0;color:var(--ink);font-size:16px;font-weight:600}
+</style>

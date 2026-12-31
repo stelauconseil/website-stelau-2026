@@ -1,0 +1,25 @@
+---
+// Opening picture: one token, one slot, among thousands.
+import type {Locale} from '@/config/site';
+import {at,card,defs,flip,halo,holder,lens,seal,tag,verifier} from './art';
+const {lang}=Astro.props as {lang:Locale};
+const fr=lang==='fr';
+const cols=16,rows=9,c=48,gx=560,gy=128;
+const on=new Set([5,14,23,34,40,59,66,77,90,101,119,126,138]);
+const chosen=66;
+const grid=Array.from({length:cols*rows},(_,i)=>`<rect x="${gx+i%cols*c}" y="${gy+Math.floor(i/cols)*c}" width="${c}" height="${c}" fill="var(--${on.has(i)?'orange':'sheet'})" stroke="var(--o)" stroke-width="2"${i===chosen?' class="cover-bit"':''}/><text x="${gx+i%cols*c+c/2}" y="${gy+Math.floor(i/cols)*c+33}" class="cover-digit">${on.has(i)?1:0}</text>`).join('');
+const cx=gx+chosen%cols*c+c/2,cy=gy+Math.floor(chosen/cols)*c+c/2;
+const art=[defs,`<rect width="1600" height="800" class="cover-sky"/>`,halo(330,690,330,60),halo(1050,640,560,90),halo(1420,700,190,50),
+ `<rect x="${gx-26}" y="${gy-54}" width="${cols*c+52}" height="${rows*c+84}" rx="10" fill="var(--sheet)" stroke="var(--o)" stroke-width="3"/><rect x="${gx-26}" y="${gy-54}" width="${cols*c+52}" height="34" rx="10" fill="var(--teal)" stroke="var(--o)" stroke-width="3"/>`,grid,
+ at(1318,566,seal(4.6)),at(190,730,holder(),3.4),flip(1462,716,verifier(),3.5),
+ at(120,70,card('var(--blue)'),3),at(190,262,tag('idx 66',70),2.5),
+ `<path d="M376 264C470 270 480 ${cy} ${cx-92} ${cy}" class="tsl-flow is-rust cover-arrow"/><path d="M0 0L-28 14V-14Z" class="tsl-tip is-rust" transform="translate(${cx-66} ${cy})"/>`,
+ at(cx,cy,lens(22),2.7)].join('');
+---
+<div class="tsl-cover"><svg viewBox="0 0 1600 800" preserveAspectRatio="xMidYMid slice" role="img" aria-label={fr?'Un jeton numéroté 66 désigne une seule case d’une grande liste signée de zéros et de uns, que lit un vérificateur.':'A token numbered 66 points to a single slot in a large signed list of zeros and ones, read by a verifier.'} set:html={art}/></div>
+<style is:global>
+ .tsl-cover{aspect-ratio:2/1;max-height:600px;width:100%;border-radius:7px;overflow:hidden;background:#dcebf6}.dark .tsl-cover{background:#16222e}
+ .tsl-cover>svg{width:100%;height:100%}.cover-sky{fill:#edf5fb}.dark .cover-sky{fill:#16222e}
+ .tsl-cover svg .cover-digit{font:600 26px var(--font-mono);fill:var(--o);text-anchor:middle}.tsl-cover .cover-arrow.tsl-flow{stroke-width:7}
+ .cover-bit{animation:cover-bit 3.6s ease-in-out infinite alternate}@keyframes cover-bit{0%,55%{fill:var(--orange)}100%{fill:var(--cream)}}
+</style>

@@ -1,0 +1,48 @@
+---
+// Who does what: RFC 10100, sections 1, 3 and 8.
+import type {Locale} from '@/config/site';
+import StatusScene from './StatusScene.astro';
+import {arrow,at,building,card,cell,cross,defs,desk,flip,halo,holder,issuer,lens,list,move,screen,server,show,stamp,statusIssuer,tag,text,verifier} from './art';
+const {lang}=Astro.props as {lang:Locale};
+const fr=lang==='fr';
+const token=at(0,0,card(),.66)+at(8,42,tag('idx 7'),.9);
+const names=fr?['Émetteur','Détenteur','Vérificateur','Émetteur de statut','Fournisseur de statut']:['Issuer','Holder','Relying Party','Status Issuer','Status Provider'];
+const chip=(label:string,w:number)=>`<rect x="${-w/2}" y="-15" width="${w}" height="30" rx="6" fill="var(--cream)" stroke="var(--o)" stroke-width="1.3"/><text y="5" class="tsl-inked" text-anchor="middle">${label}</text>`;
+const art=[defs,halo(88,152,118,34),halo(345,152,84,28),halo(610,152,100,32),halo(94,364,120,30),halo(362,364,100,30),
+ at(62,152,building(),.86),at(136,154,issuer(),.86),at(345,154,holder(),.9),flip(640,152,verifier(),.9),at(580,116,desk()),at(585,98,screen()),
+ at(58,364,statusIssuer(),.9),at(66,326,desk(84)),at(362,364,server(),.98),
+ text(90,24,names[0]),text(345,24,names[1]),text(610,24,names[2]),text(8,398,names[3],'tsl-label','start'),text(362,398,names[4]),
+ show([1],arrow('M176 106H286',[298,106,0])),
+ show([2],arrow('M62 172V236',[62,248,90])),
+ show([3],arrow('M172 334H300',[312,334,0])),
+ show([4],arrow('M388 106H548',[560,106,0])),
+ show([5],arrow('M612 172Q612 312 497 318',[486,319,176])),
+ // The unsigned change, then the list that carries it.
+ show([2],move({1:[62,150],2:[132,212]},chip('idx 7 → 1',112))),
+ show([3],at(136,320,stamp(),1.3)),
+ show([3,4,5,6],move({1:[92,290,.8],3:[404,288,.9]},list(),.4)),
+ show([5],move({4:[590,200],5:[584,352]},chip('GET /statuslists/1',172))),
+ show([5,6],move({4:[430,282,.8],5:[474,176,.8]},list(),1.6),1.5),
+ // Drawn last so that it stays above the arrows.
+ move({1:[182,42],4:[398,42]},show([1,2,3,4],move({0:[0,0],1:[52,0],2:[52,0],4:[90,0]},token))),
+ show([5,6],at(488,42,token)),
+ show([6],at(486,276,[1,0,1,1].map((v,i)=>at(i*42,0,cell(String(v),v===1,42,46))).join('')+[5,6,7,8].map((n,i)=>text(i*42+21,-16,String(n),'tsl-num')).join(''))+at(591,299,lens(29))+at(530,372,cross())+text(550,378,'INVALID','tsl-mono tsl-alert','start'),.4),
+].join('');
+const steps:[string,string][]=fr?[
+ ['L’émetteur remet le jeton','Il est signé, et porte l’adresse de la liste (<code>uri</code>) et son numéro de case (<code>idx</code>). Ces deux informations ne bougeront plus.'],
+ ['Quelque chose change','Le téléphone est volé, le diplôme annulé, le droit retiré. L’émetteur le signale à l’émetteur de statut : la case 7 passe à 1. Le jeton, lui, reste intact dans le wallet.'],
+ ['Une nouvelle liste est signée, puis publiée','L’émetteur de statut signe. Le fournisseur de statut héberge. Un même organisme peut tenir ces deux rôles, et celui d’émetteur.'],
+ ['Le détenteur présente son jeton','La signature est toujours exacte. À ce stade, rien n’indique que le jeton a été révoqué.'],
+ ['Le vérificateur demande la liste entière','Il suit l’<code>uri</code> par une requête GET. Il ne dit pas quel jeton il contrôle. S’il a déjà une copie fraîche, il n’a même rien à demander.'],
+ ['Il lit la case 7, chez lui','La valeur est 1 : <strong style="display:inline">INVALID</strong>. Le détenteur peut faire la même lecture pour ses propres jetons.'],
+]:[
+ ['The Issuer hands over the token','It is signed, and carries the address of the list (<code>uri</code>) and its slot number (<code>idx</code>). Neither will change again.'],
+ ['Something changes','The phone is stolen, the diploma annulled, the right withdrawn. The Issuer tells the Status Issuer: slot 7 becomes 1. The token itself sits untouched in the wallet.'],
+ ['A new list is signed, then published','The Status Issuer signs. The Status Provider hosts. One organisation can play both roles, and that of Issuer too.'],
+ ['The Holder presents the token','The signature is still correct. At this point, nothing shows that the token has been revoked.'],
+ ['The Relying Party asks for the whole list','It follows the <code>uri</code> with a GET request. It does not say which token it is checking. With a fresh copy at hand, it has nothing to ask at all.'],
+ ['It reads slot 7, on its own side','The value is 1: <strong style="display:inline">INVALID</strong>. The Holder can read the status of their own tokens in the same way.'],
+];
+---
+<StatusScene lang={lang} kicker={fr?'SCHÉMA 2 / LE PARCOURS':'DRAWING 2 / THE JOURNEY'} title={fr?'Un jeton voyage, une liste le suit':'A token travels, a list follows'} viewBox="0 0 690 410" art={art} steps={steps}
+ label={fr?'Un émetteur, un détenteur, un vérificateur, un émetteur de statut et un fournisseur de statut. Le jeton passe des mains de l’émetteur à celles du vérificateur, qui récupère la liste signée et y lit la case 7.':'An Issuer, a Holder, a Relying Party, a Status Issuer and a Status Provider. The token goes from the Issuer to the Relying Party, which fetches the signed list and reads slot 7.'}/>

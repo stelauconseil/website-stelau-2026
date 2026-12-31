@@ -1,0 +1,45 @@
+---
+// From sixteen statuses to the signed list: worked example of RFC 10100, sections 4.1, 4.2 and 5.1.
+import type {Locale} from '@/config/site';
+import StatusScene from './StatusScene.astro';
+import {LST,hex,oneBit,pack} from '@/lib/status-list/status-list';
+import {arrow,at,card,cell,defs,halo,move,press,seal,sheet,show,tag,text} from './art';
+const {lang}=Astro.props as {lang:Locale};
+const fr=lang==='fr';
+const W=36,X0=24,GAP=16;
+const x=(slot:number)=>X0+slot*W+(slot>7?GAP:0);
+const slot=(i:number)=>Math.floor(i/8)*8+7-i%8;
+const bytes=[...pack(oneBit.statuses,1)].map(hex);
+const chips=oneBit.zlibHex.match(/../g)!;
+const tokens=[{i:2,x:62,c:'var(--teal)'},{i:7,x:270,c:'var(--blue)'},{i:12,x:482,c:'var(--teal)'}];
+
+const art=[defs,
+ show([1,2],at(0,38,halo(320,70,310,80)+tokens.map(t=>at(t.x,14,card(t.c),1.25)+at(t.x+18,92,tag(`idx ${t.i}`))+arrow(`M${t.x+48} 108Q${t.x+48} 134 ${x(t.i)+W/2} 150`,[x(t.i)+W/2,160,90],'is-teal')).join(''))),
+ // Index row: frames stay in reading order.
+ show([1,2,3],move({1:[0,38],3:[0,-130]},oneBit.statuses.map((_,i)=>text(x(i)+W/2,180,String(i),'tsl-num')+at(x(i),190,cell('',false))).join('')+show([2,3],oneBit.statuses.map((s,i)=>at(x(i),190,cell(String(s),s===1))).join('')))),
+ show([3],oneBit.statuses.map((s,i)=>`<path d="M${x(i)+W/2} 104C${x(i)+W/2} 165 ${x(slot(i))+W/2} 150 ${x(slot(i))+W/2} 206" class="tsl-flow ${s?'is-rust':'is-faint'}"/>`).join(''),.5),
+ // The bits themselves, which travel to their place in the byte.
+ show([2,3,4],move({1:[0,0],4:[4,-10,.36]},oneBit.statuses.map((s,i)=>move({1:[x(i),228],3:[x(slot(i)),210]},cell(String(s),s===1),i%8*.05)).join(''))),
+ show([3],[0,1].map(b=>Array.from({length:8},(_,k)=>text(x(b*8+k)+W/2,272,String(7-k),'tsl-num')).join('')+text(x(b*8)+4*W,306,`${fr?'octet':'byte'} ${b} = ${bytes[b]}`,'tsl-mono')).join('')+text(320,338,fr?'numéro du bit, de 7 à 0':'bit number, from 7 to 0','tsl-small'),1),
+ show([4],text(118,112,fr?'2 octets':'2 bytes')+arrow('M236 74H262',[274,74,0])+at(330,128,press())+text(330,154,'DEFLATE / ZLIB','tsl-small')+arrow('M388 74H414',[426,74,0])+text(484,80,fr?'10 octets':'10 bytes'),.6),
+ show([4],chips.map((c,i)=>at(60+i*52,186,`<rect width="46" height="38" rx="5" fill="var(--sky)" stroke="var(--o)" stroke-width="1.1"/><text x="23" y="25" class="tsl-tag" text-anchor="middle">${c}</text>`)).join('')+arrow('M320 236V258',[320,270,90])+text(320,300,`lst = ${LST}`,'tsl-mono')+text(320,328,'base64url','tsl-small'),1.2),
+ show([5],halo(320,310,250,44)+at(195,16,sheet(250,300,28)+`<rect x="20" y="20" width="150" height="24" fill="var(--teal)"/>`+[['typ','statuslist+jwt'],['sub','…/statuslists/1'],['iat','1686920170'],['exp','2291720170'],['ttl','43200'],['bits','1'],['lst',LST]].map(([k,v],i)=>`<text x="20" y="${76+i*27}" class="tsl-inked">${k}</text><text x="70" y="${76+i*27}" class="tsl-inked" style="font-weight:400">${v}</text>`).join(''))),
+ show([5],at(420,286,seal(2.4)),.9),
+].join('');
+const steps:[string,string][]=fr?[
+ ['À chaque jeton, sa case','À l’émission, le jeton reçoit un index : sa position dans un tableau commun. Celui-ci en compte seize ; une liste réelle peut en contenir des millions.'],
+ ['Dans chaque case, un statut','<code>0</code> : valide. <code>1</code> : invalide. Le jeton d’index 7 est donc révoqué. Rien dans le tableau ne dit à qui il appartient.'],
+ ['Huit cases font un octet, à remplir par la droite','L’index 0 occupe le bit de poids faible, tout à droite. L’index 7 finit tout à gauche. Les octets, eux, se suivent de gauche à droite.'],
+ ['On compresse, puis on encode','DEFLATE au format ZLIB, puis base64url en JSON. Sur deux octets, le résultat grossit. Sur un million de jetons peu révoqués, il fond.'],
+ ['On signe le tout','La liste rejoint son adresse (<code>sub</code>), ses dates et sa durée de cache (<code>ttl</code>) dans un JWT ou un CWT. C’est le Status List Token.'],
+]:[
+ ['One slot per token','At issuance, the token receives an index: its position in a shared array. This one has sixteen slots; a real list can hold millions.'],
+ ['One status per slot','<code>0</code>: valid. <code>1</code>: invalid. The token at index 7 is therefore revoked. Nothing in the array says who holds it.'],
+ ['Eight slots make a byte, filled from the right','Index 0 takes the least significant bit, on the far right. Index 7 ends up on the far left. The bytes themselves run from left to right.'],
+ ['Compress, then encode','DEFLATE in the ZLIB format, then base64url for JSON. On two bytes, the result grows. On a million tokens with few revocations, it melts away.'],
+ ['Sign the whole thing','The list joins its address (<code>sub</code>), its dates and its cache lifetime (<code>ttl</code>) in a JWT or a CWT. That is the Status List Token.'],
+];
+---
+<StatusScene lang={lang} kicker={fr?'SCHÉMA 1 / LE TABLEAU':'DRAWING 1 / THE ARRAY'} title={fr?'Seize jetons, deux octets':'Sixteen tokens, two bytes'} viewBox="0 0 640 345" art={art} steps={steps}
+ label={fr?'Trois jetons pointent vers leur case dans un tableau de seize bits, qui est ensuite rangé en deux octets, compressé, encodé puis signé.':'Three tokens point to their slot in a sixteen-bit array, which is then packed into two bytes, compressed, encoded and signed.'}
+ caption={fr?'Valeurs de l’exemple à un bit de la RFC 10100, § 4.1 et 5.1. L’en-tête et la charge utile sont réunis pour la lecture.':'Values from the one-bit example in RFC 10100, sections 4.1 and 5.1. Header and payload are shown together for readability.'}/>

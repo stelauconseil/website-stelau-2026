@@ -1,0 +1,45 @@
+---
+// Herd privacy and its limits: RFC 10100, sections 12.1, 12.2, 12.5 and 13.2.
+import type {Locale} from '@/config/site';
+import StatusScene from './StatusScene.astro';
+import {at,bust,defs,flip,halo,issuer,list,otherVerifier,show,tag,text,verifier} from './art';
+const {lang}=Astro.props as {lang:Locale};
+const fr=lang==='fr';
+const cols=11,rows=5,chosen=27;
+const spot=(i:number)=>({x:182+i%cols*32+(Math.floor(i/cols)%2?16:0),y:92+Math.floor(i/cols)*38});
+const target=spot(chosen);
+const crowd=Array.from({length:cols*rows},(_,i)=>i===chosen?'':at(spot(i).x,spot(i).y,bust(i))).join('');
+const someone=at(target.x,target.y,bust(3));
+const bubble=(x:number,y:number,w:number,label:string)=>`<rect x="${x-w/2}" y="${y-19}" width="${w}" height="36" rx="10" fill="var(--sheet)" stroke="var(--o)" stroke-width="1.3"/><text x="${x}" y="${y+5}" class="tsl-inked" text-anchor="middle">${label}</text>`;
+const ring=`<circle cx="${target.x}" cy="${target.y-20}" r="30" fill="none" stroke="var(--alert)" stroke-width="4"/>`;
+const beam=(top:number,bottom:number,right:number)=>`<path d="M84 142L${right} ${top}V${bottom}Z" class="tsl-beam"/>`;
+const t=fr?{which:'Lequel ?',it:'C’est lui !',ask:'jeton 27 ?',issuer:'L’émetteur',rp:'Le vérificateur',rp2:'Un autre vérificateur',same:'même index : même personne',diff:'index différents : aucun lien'}:{which:'Which one?',it:'That one!',ask:'token 27?',issuer:'The Issuer',rp:'The Relying Party',rp2:'Another Relying Party',same:'same index: same person',diff:'different indices: no link'};
+const art=[defs,`<style>.tsl-beam{fill:var(--sky);opacity:.32}</style>`,halo(60,272,84,22),halo(350,272,210,30),halo(636,272,80,22),
+ show([2],beam(44,254,180)),show([3],beam(target.y-50,target.y+10,target.x-8)),
+ show([1,2],crowd),show([1],beam(target.y-50,target.y+10,target.x-8)),show([3,4,5],`<g opacity=".13">${crowd}</g>`),someone,
+ show([1,3],ring,.5),
+ show([1,2,3],at(54,272,issuer('look'),1.35)+text(8,316,t.issuer,'tsl-label','start')),
+ show([4,5],at(54,272,otherVerifier(),1.35)+text(8,316,t.rp2,'tsl-label','start')),
+ flip(642,272,verifier(),1.35),text(682,316,t.rp,'tsl-label','end'),
+ show([1],bubble(612,92,124,t.ask)+bubble(74,92,116,t.it)),
+ show([2],bubble(74,92,116,t.which)+at(556,176,list(),.9)),
+ show([3],bubble(74,92,116,t.it)+at(556,176,list(68,84,1),.9)),
+ show([4],at(96,190,tag('idx 27',66),1.35)+at(506,190,tag('idx 27',66),1.35)+`<path d="M196 190H${target.x-34}M${target.x+34} 190H498" class="tsl-flow is-rust"/>`+text(345,26,t.same,'tsl-label tsl-alert')),
+ show([5],at(96,190,tag('idx 27',66),1.35)+at(506,190,tag('idx 4051',82),1.25)+`<path d="M196 190H${target.x-34}M${target.x+34} 190H498" class="tsl-flow is-teal is-dashed"/>`+text(345,26,t.diff,'tsl-label tsl-good')),
+].join('');
+const steps:[string,string][]=fr?[
+ ['Demander jeton par jeton, c’est se faire suivre','Si le vérificateur interroge l’émetteur sur un jeton précis, l’émetteur apprend lequel sert, quand, et auprès de qui.'],
+ ['Demander toute la liste, c’est se fondre dans la foule','L’émetteur voit passer une demande qui concerne tous les jetons à la fois. Plus la liste est longue, plus la foule est dense.'],
+ ['Une liste pour un seul jeton, et la foule disparaît','Un émetteur malveillant pourrait donner à chaque jeton sa propre liste, ou sa propre adresse. Un vérificateur à fort volume peut le remarquer en comptant les listes.'],
+ ['Deux vérificateurs peuvent comparer leurs notes','Le couple <code>uri</code> et <code>idx</code> est unique. Présenté deux fois, il permet de reconnaître le même jeton, donc la même personne.'],
+ ['La parade : un jeton neuf à chaque fois','Des jetons à usage unique, émis par lots, avec chacun sa case tirée au hasard. Les deux présentations ne se ressemblent plus.'],
+]:[
+ ['Asking token by token means being followed','If the Relying Party asks the Issuer about one specific token, the Issuer learns which one is in use, when, and with whom.'],
+ ['Asking for the whole list means blending into the crowd','The Issuer sees one request that concerns every token at once. The longer the list, the denser the crowd.'],
+ ['One list per token, and the crowd is gone','A malicious Issuer could give each token its own list, or its own address. A high-volume Relying Party can notice by counting lists.'],
+ ['Two Relying Parties can compare notes','The pair <code>uri</code> and <code>idx</code> is unique. Shown twice, it reveals the same token, and so the same person.'],
+ ['The answer: a fresh token every time','One-time-use tokens, issued in batches, each with its own randomly drawn slot. The two presentations no longer look alike.'],
+];
+---
+<StatusScene lang={lang} kicker={fr?'SCHÉMA 4 / LA VIE PRIVÉE':'DRAWING 4 / PRIVACY'} title={fr?'Se cacher dans la foule':'Hiding in the crowd'} viewBox="0 0 690 328" art={art} steps={steps}
+ label={fr?'L’émetteur observe une foule de détenteurs avec des jumelles pendant que le vérificateur contrôle un jeton. Selon la méthode, une seule personne est repérée, ou aucune.':'The Issuer watches a crowd of holders through binoculars while the Relying Party checks a token. Depending on the method, one person is spotted, or none.'}/>

@@ -1,0 +1,51 @@
+---
+// Frame shared by the animated drawings of the Token Status List article.
+import type {Locale} from '@/config/site';
+interface Props {lang:Locale;kicker:string;title:string;label:string;viewBox:string;art:string;steps:[title:string,text:string][];caption?:string;}
+const {lang,kicker,title,label,viewBox,art,steps,caption}=Astro.props;
+const fr=lang==='fr';
+---
+<figure class="tsl" data-tsl-steps>
+ <header><span class="tsl-kicker">{kicker}</span><h3>{title}</h3></header>
+ <div class="tsl-stage"><svg viewBox={viewBox} role="img" aria-label={label} set:html={art}/></div>
+ <div class="tsl-controls" data-tsl-interactive hidden>
+  <button type="button" class="tsl-toggle" data-step-toggle data-play={fr?'Lire l’animation':'Play animation'} data-pause={fr?'Mettre l’animation en pause':'Pause animation'}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
+  <div role="group" aria-label={fr?'Étapes du schéma':'Steps of the drawing'}>{steps.map(([name],i)=><button type="button" data-step-select aria-label={`${fr?'Étape':'Step'} ${i+1}${fr?' ':''}: ${name}`} aria-current={i===0?'step':undefined}>{i+1}</button>)}</div>
+ </div>
+ <ol class="tsl-captions">{steps.map(([name,body],i)=><li data-step-caption class:list={{'is-current':i===0}}><strong>{name}</strong><span set:html={body}/></li>)}</ol>
+ {caption&&<figcaption>{caption}</figcaption>}
+</figure>
+<script>
+ import {initStatusScenes} from './player';
+ initStatusScenes();
+</script>
+<style is:global>
+ /* Palette of the RFC 10100 study sheets, tuned for both themes of the site. */
+ .tsl,.tsl-cover{--o:#14304f;--navy:#14304f;--ink2:#4f6175;--sheet:#fff;--tint:#e6f0f8;--mint:#d8eeed;--teal:#0e7a80;--aqua:#7fbfc0;--orange:#e07b2c;--rust:#a8480a;--cream:#fce7d4;--sky:#a9c8e4;--blue:#0069b4;--wood:#e9d3b8;--wood2:#f4e6d4;--jeans:#5b7c9d;--shoe:#33475b;--halo:#cde4ee;--flow:#14304f;--flow2:#0e7a80;--alert:#a8480a;--good:#0e7a80}
+ .dark .tsl,.dark .tsl-cover{--o:#0d1720;--navy:#5a8ab8;--ink2:#50647a;--sheet:#eaf1f7;--tint:#c9dbea;--mint:#c4e2e0;--teal:#259a9d;--orange:#f0924a;--rust:#cf6a2b;--cream:#fbe0c8;--blue:#3f97d8;--jeans:#7f9fbe;--shoe:#8298ad;--halo:#31516b;--flow:#d3e2ef;--flow2:#77d5d0;--alert:#ffb27d;--good:#77d5d0}
+ .tsl{container:tsl/inline-size;margin:28px 0 34px;padding:26px;border:1px solid var(--line);border-radius:20px;background:var(--soft)}
+ .tsl [hidden]{display:none!important}
+ .tsl-kicker{font:11px/1.6 var(--font-mono);letter-spacing:.05em;color:var(--brand)}
+ .prose .tsl h3{font-size:27px;line-height:1.2;margin:10px 0 20px}
+ .tsl-stage{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px;overflow:hidden}
+ .tsl-stage>svg{overflow:visible;width:100%;height:auto;max-height:560px;margin:0 auto}
+ .tsl svg text,.tsl-cover svg text{font-family:var(--font-body);fill:var(--flow);font-size:16px}
+ .tsl svg .tsl-label{font-weight:600}.tsl svg .tsl-small{font-size:14px;fill:var(--muted)}.tsl svg .tsl-mono{font-family:var(--font-mono);font-size:15px;font-weight:600}
+ .tsl svg .tsl-tag,.tsl svg .tsl-bit,.tsl svg .tsl-inked,.tsl-cover svg .tsl-tag,.tsl-cover svg .tsl-bit{font-family:var(--font-mono);font-size:13px;font-weight:600;fill:var(--o)}.tsl svg .tsl-bit{font-size:20px}.tsl svg .tsl-inked{font-size:14px}
+ .tsl svg .tsl-num{font-family:var(--font-mono);font-size:14px;fill:var(--muted)}
+ .tsl svg .tsl-alert{fill:var(--alert)}.tsl svg .tsl-good{fill:var(--good)}
+ .tsl-flow{fill:none;stroke:var(--flow);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.tsl-tip{fill:var(--flow)}
+ .tsl-flow.is-teal{stroke:var(--flow2)}.tsl-tip.is-teal{fill:var(--flow2)}.tsl-flow.is-rust{stroke:var(--alert)}.tsl-tip.is-rust{fill:var(--alert)}.tsl-flow.is-faint{opacity:.35;stroke-width:2}.tsl-flow.is-dashed{stroke-dasharray:5 6}
+ .tsl-yes,.tsl-no{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.tsl-yes{stroke:var(--good)}.tsl-no{stroke:var(--alert)}
+ .tsl-halo-a{stop-color:var(--halo)}.tsl-halo-b{stop-color:var(--halo);stop-opacity:0}
+ .tsl-show{opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}.tsl-show.is-on{opacity:1;visibility:visible;transition-delay:var(--d,0s)}
+ .tsl-move{transition:transform 1.15s cubic-bezier(.5,.05,.2,1);transition-delay:var(--d,0s)}
+ .tsl-controls{display:flex;align-items:center;gap:14px;margin:16px 0 14px}.tsl-controls>div{display:flex;flex-wrap:wrap;gap:8px}
+ .tsl-controls button{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;font:600 17px/1 Georgia,serif;transition:background .2s,color .2s}
+ .tsl-controls button:hover{border-color:var(--brand)}.tsl-controls button[aria-current]{background:var(--action);border-color:var(--action);color:var(--on-action)}.tsl-controls .tsl-toggle{color:var(--brand)}
+ .prose .tsl-captions{margin:16px 0 0;padding-left:22px;color:var(--ink);font-size:15px;line-height:1.7}.prose .tsl-captions li{margin:8px 0}.tsl-captions strong{display:block;font-size:16px}
+ .prose .is-interactive .tsl-captions{list-style:none;padding:0;margin:0;display:grid}.prose .is-interactive .tsl-captions li{grid-area:1/1;margin:0;opacity:0;visibility:hidden;transition:opacity .35s}.prose .is-interactive .tsl-captions li.is-current{opacity:1;visibility:visible}
+ .tsl figcaption{font-size:12px;line-height:1.6;color:var(--muted);margin-top:14px}
+ @container tsl (max-width:560px){.prose .tsl h3{font-size:23px}.tsl svg text{font-size:22px}.tsl svg .tsl-small,.tsl svg .tsl-num{font-size:19px}.tsl svg .tsl-mono{font-size:20px}.tsl svg .tsl-bit{font-size:23px}.tsl svg .tsl-tag{font-size:15px}.tsl-stage{padding:8px}.tsl-controls{gap:10px}.tsl-controls>div{gap:6px}.tsl-controls button{width:34px;height:34px}}
+ @media(max-width:720px){.tsl{padding:16px}}
+</style>

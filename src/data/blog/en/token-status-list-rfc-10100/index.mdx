@@ -1,0 +1,130 @@
+---
+title: "Revoked in one bit: Token Status Lists explained"
+description: "RFC 10100 is out. It tells you whether a signed token still holds, without revealing which one you are checking. A guided tour in four animated drawings."
+authors: [julien-erhard]
+pubDate: 2026-12-31T09:00:00+01:00
+heroImage: ../../../../assets/images/status-list/token-status-list.webp
+heroScene: status-list
+categories: [standards, identity]
+mappingKey: token-status-list-rfc-10100
+draft: false
+---
+
+import BitArrayScene from '@/components/Blog/StatusList/BitArrayScene.astro';
+import RolesScene from '@/components/Blog/StatusList/RolesScene.astro';
+import ValidationScene from '@/components/Blog/StatusList/ValidationScene.astro';
+import PrivacyScene from '@/components/Blog/StatusList/PrivacyScene.astro';
+import StatusReader from '@/components/Blog/StatusList/StatusReader.astro';
+
+**A driving licence that has been withdrawn is still a very handsome licence. The photo is right, the hologram shines, the expiry date is years away. All it lacks is the right to drive.**
+
+Digital tokens share this flaw. Once signed, a token stays signed: its signature will be as correct tomorrow as it is today, even if the Issuer has changed its mind in the meantime. So there has to be a place to write down what has changed, and a way to read it that does not turn every check into a tracking device.
+
+That is the purpose of [RFC 10100, *Token Status List*](https://datatracker.ietf.org/doc/rfc10100/), published by the IETF in December 2026. The idea fits in one sentence: **one large, signed array of bits, in which every token knows its own slot number.**
+
+## Why not simply ask the Issuer?
+
+We already know how to, and every method has its price. OAuth introspection contacts the Issuer for each token. Certificate revocation lists (CRLs) scale poorly. OCSP tells a third party what you are looking at. Very short-lived tokens avoid the question, but keep the Issuer busy making new ones.
+
+A Token Status List looks for a balance between scalability, security and privacy. It applies to tokens protected with JOSE or COSE: JWT, SD-JWT VC, CWT, and the mdoc format behind mobile driving licences.
+
+## One array, one slot per token
+
+Take sixteen tokens, as in the example given in the standard. Follow them from their slot to the signed list.
+
+<BitArrayScene lang="en"/>
+
+In the token itself, the standard adds just two pieces of information: the address of the list and the slot number.
+
+```json
+{
+  "status": {
+    "status_list": {
+      "idx": 0,
+      "uri": "https://example.com/statuslists/1"
+    }
+  }
+}
+```
+
+Notice what is missing: the status. The token only says **where to look**. That is why it can be revoked without ever being touched.
+
+## Reading a slot, and not the neighbour’s
+
+Reading takes four lines. Find the byte, then the shift within that byte, and isolate the bits you need.
+
+```python
+byte   = array[idx * bits // 8]
+shift  = idx * bits % 8
+mask   = (1 << bits) - 1
+status = (byte >> shift) & mask
+```
+
+The trap is the reading direction. Bytes run from left to right, but bits are numbered **from right to left**. Swap them and you will get a perfectly plausible answer, about somebody else’s token.
+
+<StatusReader lang="en"/>
+
+One bit is enough to say valid or invalid. Two bits make room for `SUSPENDED`, the status of a token on hold. The standard allows 1, 2, 4 or 8 bits per token, and the same size applies to the whole list.
+
+## How much do a million statuses weigh?
+
+At one bit per token, a million statuses take up 122 KB before compression. But a real list is mostly zeros, and DEFLATE loves repetition. We tried it with randomly drawn revocations:
+
+| Revoked tokens, out of one million | Compressed list |
+| --- | --- |
+| none | 144 bytes |
+| 0.1% | about 2 KB |
+| 1% | about 14 KB |
+| 10% | about 68 KB |
+| 50% | about 122 KB |
+
+With 1% revoked, the status of a million tokens therefore weighs less than a small photo. At 50%, randomness wins and compression no longer helps. These sizes include neither base64url encoding nor the signature.
+
+## Five roles, one list
+
+Who fills in the array? Who hands it out? The standard separates these roles, even though one organisation can play several of them.
+
+<RolesScene lang="en"/>
+
+The separation is useful. Because the list is signed, a CDN can host it without being trusted with the truth: it distributes the array, but cannot change a single slot without being noticed.
+
+## Validating, in the right order
+
+Having the list is not enough. It has to be the right one, it has to be fresh, and the token has to be worth looking up. So the first check is about the token itself, and **a token that is already invalid does not need a status**.
+
+<ValidationScene lang="en"/>
+
+Two answers look alike, and should not be confused. “The token is revoked” is reliable information, obtained after eight successful checks. “I cannot tell” is a failure: a stale list, the wrong address, an index out of range. In that second case, the standard also recommends rejecting the token, but your logs and error messages will be better for telling the two apart.
+
+## Revocation is not instant
+
+A list can be cached. That is what makes it fast, economical and usable offline. It is also what creates a delay: as long as the Relying Party keeps its old copy, it knows nothing of the latest revocation.
+
+Two fields frame that delay:
+
+- **`exp`** is a date. Once it has passed, the list must no longer be used.
+- **`ttl`** is a duration in seconds. It says how long to keep a copy before asking for a new one.
+
+In the standard’s example, `ttl` is 43,200 seconds, or twelve hours. For a swimming pool pass, that is comfortable. For a bank vault, a little less so. **The right setting depends on the risk**, and it is a decision to make with the business. If the server also sends HTTP caching headers, `exp` and `ttl` take priority.
+
+## Hiding in the crowd
+
+Here is the most elegant part. The Relying Party never asks for the status of a token. It downloads the whole list and reads the slot on its own side. The Issuer sees a request go by, without knowing whom it concerns.
+
+<PrivacyScene lang="en"/>
+
+This anonymity has limits, and the standard is upfront about them. The Relying Party’s IP address remains visible to whoever hosts the list. A public list gives away the number of revocations. And `SUSPENDED` says more about a person than `INVALID` does: before adopting it, ask yourself whether revoking and reissuing would be enough.
+
+## Before you start
+
+Five decisions to make before writing the first line of code:
+
+1. **The size of a status.** One bit, unless you genuinely need `SUSPENDED` or an application-specific status.
+2. **The starting value.** Initialise every slot with the most common value, usually `VALID`. This keeps the number of issued tokens hidden.
+3. **How indices are assigned.** At random rather than in sequence, and never the same slot twice. A reissued token gets a fresh slot.
+4. **Freshness.** Set `ttl` and `exp` according to the revocation delay you can accept.
+5. **Trust.** The standard does not impose a method for deciding which key may sign the list. Your ecosystem has to spell it out.
+
+For your tests, the standard provides full test vectors, from 1 to 8 bits. Use them: getting the reading direction wrong raises no exception, only wrong answers.
+
+At Stelau, we work on issuance, [wallets](/en/expertise/wallets-identite-numerique/) and verifiers. If revocation is the chapter your project has been putting off for six months, [let’s talk](/en/contact/). **One bit is already a good start.**
